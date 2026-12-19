@@ -2,7 +2,7 @@
 
 > **Type**: Design record + roadmap
 > **Keywords**: `shorthand`, `input mode`, `phonetics`, `syllabifier`, `boundary inference`, `keymap`
-> **Status**: Design / Experiments (E1–E3 in progress)
+> **Status**: Design / Experiments (E1–E3 done; E4–E5 in progress; 14v selected)
 > **Related**: [`../phonetics/taigi-phonetics-reference.md`](../phonetics/taigi-phonetics-reference.md), [`../engine/syllabifier.md`](../engine/syllabifier.md), [`../engine/composing.md`](../engine/composing.md), [`behavioral-invariants.md`](behavioral-invariants.md)
 
 ---
@@ -115,16 +115,37 @@ oi     | 0+  | 0+  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |
 
 - **Choice**: One shared consonant key `M` serves initial and coda `m`; one shared consonant key `Ŋ` serves initial and coda `ng`. Standalone syllabic `m`/`ng` double-tap (`MM`, `MMh`, `ŊŊ`, `ŊŊh`) rather than occupying vowel-cluster keys.
 - **Why**: Because bare `M` and bare `Ŋ` are never legal standalone syllables, `kam` (`kaM`) cannot split into `ka|m` (13.6k entries) and `kang` (`kaŊ`) cannot split into `ka|ng` (45.5k entries).
-- **Known edge cases to measure in E1**:
+- **D2 edge cases measured in E1**:
   - `coda_m + init_m`: 182 words (e.g. `啥物 sím-mih`, `這馬 tsím-má`)
   - `coda_ng + init_ng`: 56 words (e.g. `上午 siōng-ngóo`, `中午 tiong-ngóo`)
   - `coda + init_ng`: 122 words (e.g. `一五 it-ngóo`, `不雅 put-ngá`)
   - `open + init + syllabic m/ng`: 2,089 adjacent pairs (e.g. `昨昏 tsa-hng`, `下昏 e-hng`)
-  - Sub-fork **3A vs 3B** (single vs doubled post-initial syllabic `m`/`ng`) is open under **D4**.
+  - Sub-fork **3A vs 3B** resolved in **D4** below.
+
+### D3 — Vowel-cluster tiering: Version A — 14v (`V ∩ C = ∅`, `r` dialectal modifier, 0 triple keys)
+
+- **Choice**: Adopt **Version A — 14v**: 14 core 1-key vowels (`a, e, i, o, oo, u, ai, au, ia, io, iu, ua, ue, ui`), dropping `uai` (`<ua>+i`) and `iau` (`<ia>+u`) to 2-key combos, with all 11 dialectal clusters encoded via the pure dialectal modifier `r` (never `r`-initial, `V ∩ C = ∅`, 0 triple-overloaded keys).
+- **Why not Version B or full Version A+**:
+  - Version B's 4 triple-overloaded `I+V+C` keys explode everyday clause DAG branching by **10×–104×** vs Version A (`253.5 → 2,594–26,451`) for `0.000` corpus keystroke savings and `−0.009` `dict_w`.
+  - Full Version A+ (`ir:r, er:x`) takes **100%** of its everyday ambiguity penalty (`corpW amb`: `78.16% → 81.96%`, clause DAG mean `253.5 → 414.8`) from overloading `kh` (`x`) with `er`.
+- **Why 14v over 16v / 12v / 10v**:
+  - Keeps `ts, s, l` all Pure-I (the 3 most toxic initials in E3), cutting everyday clause DAG mean **4.5×** (`134 → 30`) for only `+0.016` corpus ks/syl (`2.307` vs `3.096` TL, **−25.5%**).
+  - Achieves **`99.09%` word / `94.75%` clause** Viterbi boundary accuracy (vs TL `98.00%` / `88.41%`).
+  - Avoids the **10v Viterbi cliff** (`−0.84 pp` clause accuracy when `au → a+u` and `ue → u+e` collapse `ná ū` → `nau` and `ū ê` → `ue`).
+
+### D4 — Post-initial syllabic `m`/`ng` rule: `3A`
+
+- **Choice**: Adopt **`3A`** — double standalone `MM` / `ŊŊ` (`m̄`, `n̂g`, `mh`, `ngh`), single consonant after an initial (`tŊ`, `MŊ`, `hM`, `MŊh`).
+- **Why**: Strictly beats `3B` (lower keystrokes, **`0.00%` collisions** and **`100.00%` word accuracy** on `standalone_m_ng` vs `3B`'s `1.32%` / `98.15%`, and avoids `tshâ-hng` → `qah|ww` splits because post-initial `hw` is decoupled from standalone `ww`). Strictly beats dedicated `ng` on `kh` (`3C_dedicated_ng`: +29 collision groups, 31 clause regressions) and the bare non-doubled negative control (`standalone_m_ng` clause Viterbi collapses `95.51% → 77.37%` on `sī-m̄-sī` → `simsi`).
+
+### D6a — Reject `o`/`oo` before-coda aliasing
+
+- **Choice**: Keep `o` and `oo` strict (do **not** alias `oo` before `-m, -ng, -p, -k, -nn, -nnh`).
+- **Why**: E2 showed aliasing adds **36 alias-vs-canonical word collisions** (e.g. `國恩 kok-un` vs `孤軍 koo-kun`, `博愛 phok-ài` vs `舖蓋 phoo-kài`) and **6 everyday clause Viterbi regressions** (`kòo-ke` mis-split as `kvk|e`).
 
 ---
 
-## 26-Key Slot-Partition Versions (Open Decision D3)
+## 26-Key Slot-Partition Versions
 
 Fixed consonant footprint on 26 letters:
 - **7 keys** are `Initial + Coda`: `p, t, k, h, m, n, ng`
@@ -134,25 +155,20 @@ Fixed consonant footprint on 26 letters:
 
 That leaves **18 keys that are never codas** (8 pure + 10 non-coda initials):
 
-| | **Version A — Core 16 (1-key)** | **Version A+ — Core 16 + `ir, er` (1-key)** | **Version B — Core 16 + Kautian 6 (1-key)** |
-|---|---|---|---|
-| **1-key vowel clusters** | **16** (`a, e, i, o, oo, u, ai, au, ia, io, iu, ua, ue, ui, iau, uai`) — 98.98% freq | **18** (Core 16 + `ir, er`) — 99.64% freq | **22** (Core 16 + `ir, er, or, ere, ior, ioo`) — 99.96% freq |
-| **2-key dialectal clusters** | **11** via dedicated modifier key (e.g. `r`, never I/V/C): `ir, er, or, ior, ere, ioo` + rare 5 (`ee, iri, ie, iai, oi`) | **9** (`or, ere, ior, ioo` + rare 5) via 2-key combos (no dedicated spare `r` key) | **5** rare only (`ee, iri, ie, iai, oi`) |
-| **26-key slot partition** | • `8` Pure `V`<br>• `8` Dual `I+V` (never coda)<br>• `1` Pure dialectal key (`r`)<br>• `1` Pure `I`<br>• `7` Dual `I+C` (never vowel)<br>• `1` Pure `C` (`nn`) | • `8` Pure `V`<br>• `10` Dual `I+V`<br>• `7` Dual `I+C`<br>• `1` Pure `C` (`nn`) | • `8` Pure `V`<br>• `10` Dual `I+V`<br>• **`4` Triple `I+V+C`** *(forced by `22 + 8 = 30 > 26`)*<br>• `3` Dual `I+C`<br>• `1` Pure `C` (`nn`) |
-| **`Vowel ∩ Coda` overlap** | **0 keys** (disjoint) | **0 keys** (disjoint) | **≥ 4 keys** (3-way `I+V+C`) |
-| **Boundary ambiguity sources** | 1. `I∩C` (7 keys, same class as TL)<br>2. `I∩V` (8 keys) | Same as A, with `I∩V = 10` | Everything in A+, plus **3-way splits** on the 4 `I+V+C` keys |
+| | **Version A — 14v (Selected, D3)** | **Version A — 16v (1-key core)** | **Version A+ — 18v (`ir, er`)** | **Version B — 22v (Kautian 6)** |
+|---|---|---|---|---|
+| **1-key vowel clusters** | **14** (`a, e, i, o, oo, u, ai, au, ia, io, iu, ua, ue, ui`); `uai, iau` 2-key | **16** (Core 16) — 98.98% freq | **18** (Core 16 + `ir, er`) — 99.64% freq | **22** (Core 16 + `ir, er, or, ere, ior, ioo`) — 99.96% freq |
+| **2-key dialectal clusters** | **11** via pure modifier `r` (`<core_v>+r`) | **11** via pure modifier `r` | **9** (`or, ere, ior, ioo` + rare 5) via 2-key combos | **5** rare only (`ee, iri, ie, iai, oi`) |
+| **26-key slot partition** *(all 17 initials)* | • `7` Pure `V`<br>• `7` Dual `I+V` (never coda)<br>• `3` Pure `I` (`ts, s, l`)<br>• `1` Pure dialectal key (`r`)<br>• `7` Dual `I+C`<br>• `1` Pure `C` (`nn`) | • `7` Pure `V`<br>• `9` Dual `I+V` (never coda)<br>• `1` Pure `I`<br>• `1` Pure dialectal key (`r`)<br>• `7` Dual `I+C`<br>• `1` Pure `C` (`nn`) | • `8` Pure `V`<br>• `10` Dual `I+V`<br>• `7` Dual `I+C`<br>• `1` Pure `C` (`nn`) | • `8` Pure `V`<br>• `10` Dual `I+V`<br>• **`4` Triple `I+V+C`** *(forced by `22 + 8 = 30 > 26`)*<br>• `3` Dual `I+C`<br>• `1` Pure `C` (`nn`) |
+| **`Vowel ∩ Coda` overlap** | **0 keys** (disjoint) | **0 keys** (disjoint) | **0 keys** (disjoint) | **≥ 4 keys** (3-way `I+V+C`) |
+| **Boundary ambiguity sources** | 1. `I∩C` (7 keys, same class as TL)<br>2. `I∩V` (7 keys; `ts, s, l` protected) | 1. `I∩C` (7 keys)<br>2. `I∩V` (9 keys) | Same as A-16v, with `I∩V = 10` (`er:x` regression) | Everything in A+, plus **3-way splits** on the 4 `I+V+C` keys |
 
 ---
 
 ## Open Decisions
 
-- **D3 — Vowel-cluster tiering**: Version **A** (16 core + `r` modifier) vs **A+** (18 = core + `ir, er`) vs **B** (22 = core + 6 Kautian, 4 triple `I+V+C` keys). Informed by **E2**.
-- **D4 — Post-initial syllabic `m`/`ng` rule**:
-  - **3A** (double standalone only; single after initial: `MM`, `ŊŊ`, but `tŊ`, `MŊ`, `hM`, `MŊh` — saves 1 keystroke on 6,335 entries).
-  - **3B** (always double when syllabic: `tŊŊ`, `MŊŊ`, `hMM` — uniform rule, avoids `it-ngóo` style `coda + init_ng` ambiguity).
-  - Informed by **E1**.
-- **D5 — Cross-slot `I ∩ V` overlap & QWERTY keymap**: Exact pairing of non-coda initials with vowel clusters, whether to reduce the 1-key vowel set (e.g. 14/12/10 vowels) to shrink `I ∩ V`, and final QWERTY ergonomic assignment. Informed by **E3–E5**.
-- **D6 — `o`/`oo` coda aliasing & `--` khinsiann neutral tone**: Whether to accept `oo` before `-m, -ng, -p, -k, -nn, -nnh` as an alias for `o` (tested in **E2**), and whether `--` remains the neutral-tone marker in this mode.
+- **D5 — 14v QWERTY keymap & `I ∩ V` pairing**: Exact assignment of the 9 non-literal spare letters and 7 `Dual I+V` pairings under E3 constraints (keep `{a, e, i, o, u}` Pure-V, keep `{ts, s, l}` Pure-I, pair `io` only with `{b, g, j}` for zero `3A` syllabic-`ng` toned collisions). Informed by **E4–E5**.
+- **D6b — `--` khinsiann neutral tone handling**: Whether `--` remains the neutral-tone marker in this mode.
 - **D7 — Preedit display & commit UX**: Whether preedit displays raw shorthand letters, expanded TL/POJ, or live Hanji conversion, and which engine/platform surfaces expose the mode.
 
 ---
@@ -177,5 +193,36 @@ That leaves **18 keys that are never codas** (8 pure + 10 non-coda initials):
 | **E1** | Syllabic `m`/`ng` rule | `TL_BASELINE`, `3A`, `3B`, dedicated `ng` vowel-key control (`3C`), bare non-doubled negative control | Does `3A` cause meaningful collisions on `coda_m + init_m`, `coda_ng + init_ng`, or `coda + init_ng`, or is `3A` strictly better than `3B`? |
 | **E2** | Vowel-cluster tiering & `o`/`oo` alias | `TL_BASELINE`, Version **A**, Version **A+**, Version **B (naive)**, Version **B (smart)**, Version **A + `o`/`oo` coda alias** (plus `3B` cross-check) | How much everyday ambiguity do Version B's 4 triple-overloaded `I+V+C` keys add vs ~1% dialectal keystroke savings? Does `o`/`oo` coda aliasing add ambiguity? |
 | **E3** | Slot-overlap & pairing optimization | Zero-initial frequency analysis; random (10×) vs frequency-heuristic vs mnemonic-constrained SA vs unconstrained SA on 16 vowels; Pareto sweep (16/14/12/10 1-key vowels); pair toxicity matrix | How sensitive is hyphenless ambiguity to `I ∩ V` pairing? Can a well-paired shorthand match or beat TL ambiguity? |
-| **E4** | Ergonomics & mnemonic QWERTY candidates | 2–3 concrete QWERTY keymaps combining E1–E3 findings (home-row %, hand alternation, same-finger bigrams, `MM`/`ŊŊ` & `h<nn>` comfort, TL/POJ mnemonic distance) | What concrete layouts balance memorability, speed, and low ambiguity? |
-| **E5** | Human feel test (real sentences) | Side-by-side encoding of ~25 diverse sentences from `corpus/taigi-typing/exampleSentences.js` | How does typing feel on everyday Taiwanese text, compounds, syllabic `m`/`ng`, `-nn`/`-nnh`, dialectal words, and khinsiann? |
+| **E4** | Ergonomics & mnemonic QWERTY candidates | 3 concrete 14v QWERTY keymaps (`14V_MNEMONIC`, `14V_BALANCED`, `14V_ERGO_OPT`) vs `TL_BASELINE` (home-row %, hand alternation, non-repeat SFB, repeat-key, scissors, `MM`/`ŊŊ`/`h<nn>`/`<v>+r` comfort) | What concrete 14v layouts balance memorability, speed, and low ambiguity? |
+| **E5** | Human feel test (real sentences) | Side-by-side encoding of 28 diverse sentences from `corpus/taigi-typing/exampleSentences.js` + 4 Kautian examples from `dictionary/output/dictionary.csv` | How does typing feel on everyday Taiwanese text, compounds, syllabic `m`/`ng`, `-nn`/`-nnh`, dropped triphthongs, khinsiann, and dialectal words? |
+
+---
+
+## Experiment Results (E1–E3)
+
+Measured over **169,763/169,767** parsed rows in `dictionary/output/dictionary.csv` and **14,715 unique (15,523 total)** clauses / **11,220 unique (32,097 total)** multi-syllable words in `corpus/taigi-typing/exampleSentences.js` (**99.99%** token parse coverage). Note: `corpus/taigi-typing/exampleSentences.js` contains 0 Tier 2/3 dialectal vowels, so Kautian metrics come from `dictionary/output/dictionary.csv` (4,490 multi-syllable Kautian readings).
+
+| Variant | `dict_w` / `corp` ks/syl | Dict Coll% (notone / toned) | Clause DAG mean (notone) | Vit Words% | Vit Clauses% |
+|---|---:|---:|---:|---:|---:|
+| **`TL_BASELINE`** | 3.218 / 3.096 | 1.23% / 0.00% | 530.6 | 98.00% | 88.41% |
+| `Version_A_3A` (default 16v seed) | 2.366 / 2.291 | 0.71% / 0.00% | 253.5 | 99.06% | 94.33% |
+| `Version_A_3B` | 2.380 / 2.305 | 0.73% / 0.00% | 258.7 | 99.06% | 94.33% |
+| `Version_A_no_double` (neg ctrl) | 2.358 / 2.280 | 0.74% / 0.00% | 1,035.7 | 98.99% | 92.86% |
+| `Version_A_plus_3A` (`ir:r, er:x`) | 2.360 / 2.291 | 0.71% / 0.00% | 414.8 | 99.06% | 94.31% |
+| `Version_B_smart_3A` (`m, n, p, t`) | 2.357 / 2.291 | 0.73% / 0.00% | 2,594.0 | 99.05% | 94.29% |
+| `Version_B_naive_3A` (`h, k, n, t`) | 2.357 / 2.291 | 0.74% / 0.00% | 26,450.8 | 99.06% | 94.25% |
+| `Version_A_oo_alias_3A` | 2.366 / 2.291 | 0.71% *(+36 alias pairs)* | 260.2 | 99.05% | 94.29% |
+| `MNEM_OPT_16` (`r` reserved) | 2.366 / 2.291 | 0.62% / 0.00% | 134 | 99.08% | 95.25% |
+| `MNEM_OPT_16_NO_R` (`8V+8IV+2I`) | 2.366 / 2.291 | 0.57% / 0.00% | 52 | 99.14% | 95.64% |
+| **`MNEM_14`** (`r` reserved, drop `uai, iau`) | **2.384 / 2.307** | **0.61% / 0.00%** | **30** | **99.09%** | **94.75%** |
+| `MNEM_12` (`r` reserved, +drop `ui, iu`) | 2.435 / 2.342 | 0.58% / 0.00% | 14 | 99.10% | 94.61% |
+| `MNEM_10` (`r` reserved, +drop `au, ue`) | 2.497 / 2.391 | 0.57% / 0.00% | 11 | 99.12% | 93.77% |
+
+### Key takeaways
+- **E1 (Syllabic `m`/`ng`)**: `3A` strictly beats `3B` (`tshâ-hng` stays `qa|hw` instead of `qah|ww`; `standalone_m_ng` hits `0.00%` collisions / `100.00%` word accuracy), beats `3C_dedicated_ng` (+29 collisions, 31 clause regressions from overloading `kh`), and beats `no_double` (`standalone_m_ng` clause accuracy crashes `95.51% → 77.37%` on `sī-m̄-sī` → `simsi`).
+- **E2 (Vowel tiering & `o`/`oo` alias)**: Version B's 4 triple keys blow up clause DAG branching **10×–104×** vs Version A for 0.000 corpus savings; `Version_A_plus_3A` gets 100% of its everyday penalty from `er:x` (`ir:r` alone is neutral); `o`/`oo` before-coda aliasing adds 36 word collisions and 6 everyday clause regressions (`kòo-ke` → `kvk|e`).
+- **E3 (`I ∩ V` optimization & Pareto sweep)**:
+  - Keeping `{a, e, i, o, u}` as Pure-V matches or beats unconstrained SA within 0.2 pp (`MNEM_12 == UNCON_12`, `MNEM_16_NO_R == UNCON_16_NO_R`).
+  - All 10 most toxic `(initial, vowel)` pairs involve `s` or `ts` (worst: `(s, i)` `−3.44 pp` / `(ts, i)` `−2.87 pp` clause Viterbi); 8/10 cause exact 1-syllable `3A` `ng` collisions (`sǹg == ìng/iōng`, `tsng == âng/iōng`), the only source of non-zero toned collisions (`0.03%`).
+  - Cleanest pairs: `j` + non-`i` diphthongs, `ph` + `{ui, ai, uai}`, `g` + `{io, oo, au}`, `b` + `{ua, io, au}`, `th` + `{iu, ue}`.
+  - **14v** (`r` reserved, drop `uai → <ua>+i` and `iau → <ia>+u`) keeps `ts, s, l` all Pure-I and sits right before the **10v** Viterbi cliff.
