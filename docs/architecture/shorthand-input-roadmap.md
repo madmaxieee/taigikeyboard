@@ -2,7 +2,7 @@
 
 > **Type**: Design record + roadmap
 > **Keywords**: `shorthand`, `input mode`, `phonetics`, `syllabifier`, `boundary inference`, `keymap`
-> **Status**: Design / Experiments (E1–E3 done; E4–E5 in progress; 14v selected)
+> **Status**: Design / E1–E5 complete (D1–D5, D6a locked; D6b, D7 open)
 > **Related**: [`../phonetics/taigi-phonetics-reference.md`](../phonetics/taigi-phonetics-reference.md), [`../engine/syllabifier.md`](../engine/syllabifier.md), [`../engine/composing.md`](../engine/composing.md), [`behavioral-invariants.md`](behavioral-invariants.md)
 
 ---
@@ -138,6 +138,35 @@ oi     | 0+  | 0+  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |
 - **Choice**: Adopt **`3A`** — double standalone `MM` / `ŊŊ` (`m̄`, `n̂g`, `mh`, `ngh`), single consonant after an initial (`tŊ`, `MŊ`, `hM`, `MŊh`).
 - **Why**: Strictly beats `3B` (lower keystrokes, **`0.00%` collisions** and **`100.00%` word accuracy** on `standalone_m_ng` vs `3B`'s `1.32%` / `98.15%`, and avoids `tshâ-hng` → `qah|ww` splits because post-initial `hw` is decoupled from standalone `ww`). Strictly beats dedicated `ng` on `kh` (`3C_dedicated_ng`: +29 collision groups, 31 clause regressions) and the bare non-doubled negative control (`standalone_m_ng` clause Viterbi collapses `95.51% → 77.37%` on `sī-m̄-sī` → `simsi`).
 
+### D5 — 14v QWERTY keymap (`c = ts`, `r` pure, physical `-` key)
+
+- **Choice**: Lock the globally optimized **14v (`c = ts`, `r` pure, physical `-` key)** ANSI QWERTY layout (found via scan of 8,640 zero-toned-collision 14v partitions + exact `8! = 40,320` QAP polish):
+
+```text
++--------+--------+--------+--------+--------+--------+--------+--------+--------+--------+
+| Q      | W      | E      | R      | T      | Y      | U      | I      | O      | P      |
+|  V:ia  | tsh/au |  V:e   | r*mod  |  t/-t  |  C:nn  |  V:u   |  V:i   |  V:o   |  p/-p  |
++--------+--------+--------+--------+--------+--------+--------+--------+--------+--------+
+  +--------+--------+--------+--------+--------+--------+--------+--------+--------+
+  | A      | S      | D      | F      | G      | H      | J      | K      | L      |
+  |  V:a   |  I:s   | ng/-ng | kh/iu  |  g/io  |  h/-h  |  j/ai  |  k/-k  |  I:l   |
+  +--------+--------+--------+--------+--------+--------+--------+--------+--------+
+    +--------+--------+--------+--------+--------+--------+--------+
+    | Z      | X      | C      | V      | B      | N      | M      |
+    |  V:ua  | ph/oo  |  I:ts  | th/ui  |  b/ue  |  n/-n  |  m/-m  |
+    +--------+--------+--------+--------+--------+--------+--------+
+```
+
+- **Role maps**:
+  - **Pure-V (7)**: `a, e, i, o, u, q=ia, z=ua`
+  - **Dual `I+V` (7)**: `b:b/ue, f:kh/iu, g:g/io, j:j/ai, v:th/ui, w:tsh/au, x:ph/oo`
+  - **Dual `I+C` (7)**: `d:ng, h, k, m, n, p, t`
+  - **Pure-I (3)**: `c:ts, l, s` · **Pure-C (1)**: `y:nn` (`nnh = hy`) · **Dialectal mod (1)**: `r`
+  - **Dropped 2-key core (2)**: `iau = qu`, `uai = zi`
+  - **Dialectal 2-key (11, all `<v>+r`)**: `ir=ir, er=er, or=or, ior=gr, ioo=xr, ere=br, ee=ar, iri=ur, ie=qr, iai=jr, oi=vr`
+- **Metrics (vs `TL_BASELINE`)**: `2.384` `dict_w` / `2.307` corpus ks/syl (**−25.5%** vs `3.096`), `0.64% / 0.00%` dict collisions (vs `1.23% / 0.00%`), `30.8` clause DAG mean (vs `530.6`), **`99.10% / 95.25%`** Viterbi exact words/clauses (**+6.84 pp** over TL's `88.41%`), `40.38%` home row, **`55.00%`** hand alternation (vs `54.49%`), `7.75%` NR-SFB, **`1.89%`** repeat-key (vs `4.55%`), **`9.63%`** total SFB (**−2.02 pp** vs `11.65%`), `8.67%` scissor, **`12.05%`** toned total SFB (vs `12.69%`).
+- **Why**: Keeps familiar `c = ts` (matching the existing `c → ts/ch` feature), preserves all 14 core vowels (including 1-key `ui`) and transparent `<v>+r` dialectals, avoids the right-index `y=ia` SFB bottleneck (`yh/yu/yn/ym`), and places `ai` on home-row `j` (`j/ai`), fixing the `ài ê` collision class while lifting hand alternation to `55.00%`. Explicit hyphens are rarely needed (`95.25%` clause accuracy without hyphens or tones), so keeping the physical `-` key beats sacrificing a phoneme slot.
+
 ### D6a — Reject `o`/`oo` before-coda aliasing
 
 - **Choice**: Keep `o` and `oo` strict (do **not** alias `oo` before `-m, -ng, -p, -k, -nn, -nnh`).
@@ -167,7 +196,6 @@ That leaves **18 keys that are never codas** (8 pure + 10 non-coda initials):
 
 ## Open Decisions
 
-- **D5 — 14v QWERTY keymap & `I ∩ V` pairing**: Exact assignment of the 9 non-literal spare letters and 7 `Dual I+V` pairings under E3 constraints (keep `{a, e, i, o, u}` Pure-V, keep `{ts, s, l}` Pure-I, pair `io` only with `{b, g, j}` for zero `3A` syllabic-`ng` toned collisions). Informed by **E4–E5**.
 - **D6b — `--` khinsiann neutral tone handling**: Whether `--` remains the neutral-tone marker in this mode.
 - **D7 — Preedit display & commit UX**: Whether preedit displays raw shorthand letters, expanded TL/POJ, or live Hanji conversion, and which engine/platform surfaces expose the mode.
 
@@ -226,3 +254,26 @@ Measured over **169,763/169,767** parsed rows in `dictionary/output/dictionary.c
   - All 10 most toxic `(initial, vowel)` pairs involve `s` or `ts` (worst: `(s, i)` `−3.44 pp` / `(ts, i)` `−2.87 pp` clause Viterbi); 8/10 cause exact 1-syllable `3A` `ng` collisions (`sǹg == ìng/iōng`, `tsng == âng/iōng`), the only source of non-zero toned collisions (`0.03%`).
   - Cleanest pairs: `j` + non-`i` diphthongs, `ph` + `{ui, ai, uai}`, `g` + `{io, oo, au}`, `b` + `{ua, io, au}`, `th` + `{iu, ue}`.
   - **14v** (`r` reserved, drop `uai → <ua>+i` and `iau → <ia>+u`) keeps `ts, s, l` all Pure-I and sits right before the **10v** Viterbi cliff.
+
+---
+
+## Experiment Results (E4–E5) & Alternatives Considered
+
+Physical ANSI QWERTY ergonomics measured over all **15,523** running-text clauses in `corpus/taigi-typing/exampleSentences.js` (toneless and toned). All 14v/13v candidates enforced `V ∩ C = ∅`, `3A` syllabic nasals, `nnh = h + <nn>`, and `0.00%` toned dictionary collisions.
+
+| Candidate | Corp ks/syl | Coll (n / t) | Clause DAG mean | Vit W / C | Home% | Alt% | NR-SFB% | TotSFB% | Toned TotSFB% | Status / Notes |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| **`TL_BASELINE`** | 3.096 | 1.23% / 0.00% | 530.6 | 98.00% / 88.41% | 43.02% | 54.49% | 7.09% | 11.65% | 12.69% | Baseline |
+| **Locked 14v (`c = ts`, `-` key)** | **2.307** | 0.64% / 0.00% | **30.8** | **99.10% / 95.25%** | 40.38% | **55.00%** | 7.75% | 9.63% | **12.05%** | **Locked (D5)**; `1.89%` repeat, `8.67%` scis |
+| `14V_ERGO_OPT` (`f = ts`) | 2.307 | 0.63% / 0.00% | 30.9 | 99.09% / 94.95% | 41.12% | 54.74% | **6.98%** | **9.03%** | 12.43% | Lowest NR-SFB; traded `+0.77 pp` for `c = ts`, `+0.30 pp` Vit C, lower toned SFB |
+| `14V_BALANCED` (`y=ia, w=ua, d=ng, f=ts`) | 2.307 | 0.63% / 0.00% | — | 99.07% / 95.14% | **41.97%** | 52.29% | 10.50% | 12.45% | 15.21% | Right-index `y=ia` bottleneck (`yh/yu/yn/ym` = 2.37% of bigrams) |
+| `14V_MNEMONIC` (`v=ng, z=nn`) | 2.307 | 0.62% / 0.00% | — | 99.14% / 94.85% | 34.60% | 51.82% | 11.74% | 13.82% | 15.51% | Beat `z=ng, v=nn` on 2,160/2,160 pairings; highest NR-SFB & lowest home row |
+| **H-C** (`14v`, reclaim `r`, `v = -`) | 2.307 | 0.63% / 0.00% | 30.9 | 99.09% / 94.95% | 39.53% | 54.74% | 7.86% | 9.90% | 12.03% | Rejected: opaque 2-key dialectals (loses `<v>+r`) |
+| **H-B** (`13v`, keep `r`, drop `ui`, `v = -`) | 2.324 | 0.65% / 0.00% | 37.3 | 99.06% / 95.04% | 40.30% | 54.64% | 8.07% | 10.69% | 12.54% | Rejected: drops 1-key `ui`, `guá=gg` lifts repeat to `2.62%` |
+| **H-A** (`14v`, keep `r`, `l/ue`, `v = -`) | 2.307 | 0.67% / 0.00% | 73.7 | 99.06% / 94.79% | 40.38% | 54.72% | 8.70% | 10.79% | — | Rejected: `l/ue` inflates clause DAG mean `30.8 → 73.7` |
+
+- **A–Z hyphen key sweep**: Across `H-A`, `H-B`, and `H-C` (all with `c = ts`), `v` beat `f` and every other spare key because Left Index is already crowded by fixed literal keys `t, g, b` (`f` trades `−3.07 pp` home row and `+1.07 pp` scissors vs `v`). Dropped once physical `-` proved cleaner.
+- **E5 real-sentence UX notes** (32 items from `corpus/taigi-typing/exampleSentences.js` and `dictionary/output/dictionary.csv`, tested on the E4 trio):
+  - On repeated-syllable words like `oo-oo`, a single `-` severs the word edge and forces 2 hyphens, whereas **1 tone digit** (`oo1`) keeps the word edge intact and restores the full clause in 1 keystroke.
+  - The `--` khinsiann barrier resolves `uē|ah → bah` (肉) when omitted, but inserting `--` inside an anchoring compound like `uá--lâi` splits the compound and triggers `tshih|ua → tshi|hua` across all layouts (including `TL_BASELINE`).
+  - *Note*: The 32-item E5 run preceded the final `c = ts, j/ai` layout lock; re-running E5 on the locked D5 layout is optional before engine implementation.
