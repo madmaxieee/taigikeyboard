@@ -35,6 +35,7 @@ test("the form is the page's whole settings form", () => {
 test("rows ChromeOS cannot honour are hidden, kept for Settings to read", () => {
   for (const name of [
     "tpsKeyboardShown",
+    "sokphahKeyboardShown",
     "candidateAppearanceMode",
     "fontType",
     "candidateTextSize",

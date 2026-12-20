@@ -183,3 +183,63 @@ test("a measure that throws leaves the list paged, the session alive", () => {
   };
   underExpandable((table) => assert.equal(table.layout, undefined));
 });
+
+test("sok-phah typing, D11 passive/focused cycle, OOV Shift+Enter, POJ output, and mini keyboard", () => {
+  session.setSettings(JSON.stringify({ values: { inputMode: "sh" } }));
+  try {
+    const rows = JSON.parse(session.sokphahKeyboardRows());
+    assert.deepEqual(
+      rows.map((/** @type {{ caps: unknown[] }} */ row) => row.caps.length),
+      [10, 10, 9, 7],
+    );
+
+    // Passive live window hides slot labels, keeps cursorVisible: true, and digits type tones.
+    const replies = type(session, "tj5zn5");
+    const last = replies.at(-1);
+    assert.ok(last);
+    const passiveTable = lastOf(last, "lookupTable");
+    assert.ok(passiveTable);
+    assert.equal(passiveTable.cursorVisible, true);
+    assert.deepEqual(passiveTable.labels, []);
+    assert.equal(passiveTable.cells[0].text, "台灣");
+    assert.ok(lastOf(last, "sokphahKeyboardCapTyped"));
+
+    // ArrowDown focuses the window and arms 1..9 labels; Escape unfocuses; 2nd Escape cancels.
+    const focusedReply = press(session, "ArrowDown", "ArrowDown");
+    const focusedTable = lastOf(focusedReply, "lookupTable");
+    assert.ok(focusedTable);
+    assert.equal(focusedTable.labels[0], "1");
+    const unfocusedReply = press(session, "Escape", "Escape");
+    const unfocusedTable = lastOf(unfocusedReply, "lookupTable");
+    assert.ok(unfocusedTable);
+    assert.deepEqual(unfocusedTable.labels, []);
+    cancel(session);
+
+    // Enter commits slot 0 directly from passive mode.
+    type(session, "tj5zn5");
+    const committed = press(session, "Enter", "Enter");
+    assert.equal(lastOf(committed, "commit")?.text, "台灣");
+
+    // OOV Shift+Enter decodes phonotactically (TL then POJ).
+    type(session, "xik5");
+    const oovTl = press(session, "Enter", "Enter", { shift: true });
+    assert.equal(lastOf(oovTl, "commit")?.text, "phîk");
+
+    session.setSettings(
+      JSON.stringify({
+        values: { inputMode: "sh", lastRomanizationMode: "poj" },
+      }),
+    );
+    type(session, "xik5");
+    const oovPoj = press(session, "Enter", "Enter", { shift: true });
+    assert.equal(lastOf(oovPoj, "commit")?.text, "phêk");
+
+    // Mini keyboard click types into the composition and flashes a cap.
+    const capReply = JSON.parse(session.sokphahKeyPress("c"));
+    assert.ok(lastOf(capReply, "sokphahKeyboardCapTyped"));
+    assert.equal(lastOf(capReply, "preedit")?.text, "c");
+    cancel(session);
+  } finally {
+    session.setSettings("{}");
+  }
+});

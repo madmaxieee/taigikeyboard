@@ -19,7 +19,7 @@ import { optionsPage } from "../chromeos/options-form.mjs";
  */
 export const EXTENSION_CUT = {
   title: "台語齒盤",
-  hiddenControls: ["tpsKeyboardShown", "fontType"],
+  hiddenControls: ["tpsKeyboardShown", "sokphahKeyboardShown", "fontType"],
   removedOptions: [],
 };
 

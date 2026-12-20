@@ -31,6 +31,12 @@ try {
   ) {
     root.dataset.tpsKeyboard = "";
   }
+  if (
+    stored?.values?.inputMode === "sh" &&
+    stored?.values?.sokphahKeyboardShown === true
+  ) {
+    root.dataset.sokphahKeyboard = "";
+  }
 } catch {
   // Blocked storage or a damaged document: the defaults paint.
 }

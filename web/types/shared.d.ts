@@ -111,7 +111,8 @@ export type WireEmit =
   | { type: "announceMode"; label: string }
   | { type: "openSettings" }
   | { type: "toggleTpsKeyboard" }
-  | { type: "tpsKeyboardCapTyped"; row: number; cap: number };
+  | { type: "tpsKeyboardCapTyped"; row: number; cap: number }
+  | { type: "sokphahKeyboardCapTyped"; row: number; cap: number };
 
 export interface Reply {
   handled: boolean;
@@ -128,6 +129,19 @@ export interface WireTpsCap {
 export interface WireTpsRow {
   indent: number;
   caps: WireTpsCap[];
+}
+
+export interface WireSokphahCap {
+  label: string;
+  key: string;
+  initial?: string;
+  vowel?: string;
+  coda?: string;
+}
+
+export interface WireSokphahRow {
+  indent: number;
+  caps: WireSokphahCap[];
 }
 
 export interface WireTelexRow {

@@ -13,8 +13,8 @@ use taigi_desktop_core::platform::DesktopPlatform;
 use taigi_desktop_core::runtime::{DesktopRuntime, RuntimeParts};
 use taigi_desktop_core::session::{
     begin_session, click_from_panel, commit_composition, end_session, navigate_from_panel,
-    process_key, refresh_composition, toggle_language_mode, tps_keyboard_press, Emit, EngineState,
-    ListSelection,
+    process_key, refresh_composition, sokphah_keyboard_press, toggle_language_mode,
+    tps_keyboard_press, Emit, EngineState, ListSelection,
 };
 use taigi_desktop_core::settings::{InputMode, SettingsProvider};
 
@@ -333,6 +333,12 @@ impl WebSession {
     /// A click on a cap of the TPS key panel, naming the glyph it types.
     pub(crate) fn tps_key_press(&mut self, glyph: &str) -> String {
         let emits = tps_keyboard_press(&self.runtime, CONTEXT, &mut self.state, glyph);
+        self.reply(true, &emits, None)
+    }
+
+    /// A click on a cap of the Sok-phah mini keyboard, naming the key it types.
+    pub(crate) fn sokphah_key_press(&mut self, key: &str) -> String {
+        let emits = sokphah_keyboard_press(&self.runtime, CONTEXT, &mut self.state, key);
         self.reply(true, &emits, None)
     }
 

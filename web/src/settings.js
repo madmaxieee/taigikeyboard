@@ -197,7 +197,10 @@ export class Settings {
       hanLoMixedEnabled,
       isTranslateSwapped,
       khinsiannInHanjiEnabled,
+      lastRomanizationMode,
       outputBothScripts,
+      sokphahKeyboardShown,
+      toneInputScheme,
       tpsAutoCorrectEnabled,
       tpsKeyboardShown,
     } = elements;
@@ -214,19 +217,23 @@ export class Settings {
         control.disabled = !required.checked;
       }
     }
-    // The row stays in its place outside TPS: the choice waits for the way back.
-    const isTyping = inputMode.value === "tps";
-    tpsKeyboardShown.disabled = !isTyping;
-    // TPS maps `c` and `f` to phonetic glyphs (`allows_c_affricate`,
-    // `allows_f_hyphen`), while stored switches keep their values.
-    cAffricateEnabled.disabled = isTyping;
-    fHyphenEnabled.disabled = isTyping;
+    // The row stays in its place outside its mode: the choice waits for the way back.
+    const isTypingTps = inputMode.value === "tps";
+    const isTypingSokPhah = inputMode.value === "sh";
+    tpsKeyboardShown.disabled = !isTypingTps;
+    sokphahKeyboardShown.disabled = !isTypingSokPhah;
+    lastRomanizationMode.disabled = !isTypingSokPhah;
+    toneInputScheme.disabled = isTypingSokPhah;
+    // TPS maps `c` and `f` to phonetic glyphs and Sok-phah maps `c` to `ts` and
+    // `f` to `kh`/`iu` (`allows_c_affricate`, `allows_f_hyphen`).
+    cAffricateEnabled.disabled = isTypingTps || isTypingSokPhah;
+    fHyphenEnabled.disabled = isTypingTps || isTypingSokPhah;
     // TPS keystroke auto-correct (`allows_tps_auto_correct`): greys outside TPS
     // while keeping its stored value. Its nested per-rule switches unfold only
     // when TPS is active and the master switch is on.
     const tpsMaster = /** @type {HTMLInputElement} */ (tpsAutoCorrectEnabled);
-    tpsMaster.disabled = !isTyping;
-    const showTpsRules = isTyping && tpsMaster.checked;
+    tpsMaster.disabled = !isTypingTps;
+    const showTpsRules = isTypingTps && tpsMaster.checked;
     for (const item of this.#form.querySelectorAll("[data-tps-rule]")) {
       if (item instanceof HTMLElement) {
         item.hidden = !showTpsRules;
@@ -242,23 +249,29 @@ export class Settings {
     const isRomanFirstPairing =
       candidateDisplayMode.value === "sideBySide" &&
       isTranslateSwapped.value === "false";
-    hanLoMixedEnabled.disabled = isRomanOnly || isRomanFirstPairing || isTyping;
+    hanLoMixedEnabled.disabled =
+      isRomanOnly || isRomanFirstPairing || isTypingTps;
     // TPS commits its Hanji as shown: brackets would land on picks only
     // (`allows_output_both_scripts`).
-    outputBothScripts.disabled = isRomanOnly || isTyping;
+    outputBothScripts.disabled = isRomanOnly || isTypingTps;
     const root = document.documentElement;
     root.dataset.theme = candidateAppearanceMode.value;
     root.dataset.font = fontType.value;
     root.style.setProperty("--candidate-size", `${candidateTextSize.value}px`);
     root.toggleAttribute(
       "data-tps-keyboard",
-      isTyping && /** @type {HTMLInputElement} */ (tpsKeyboardShown).checked,
+      isTypingTps && /** @type {HTMLInputElement} */ (tpsKeyboardShown).checked,
     );
-    // No form row: only its chord flips it, and TPS types no Telex keys
-    // (`is_telex_guide_wanted`).
+    root.toggleAttribute(
+      "data-sokphah-keyboard",
+      isTypingSokPhah &&
+        /** @type {HTMLInputElement} */ (sokphahKeyboardShown).checked,
+    );
+    // No form row: only its chord flips it, and TPS / Sok-phah type no Telex
+    // keys (`is_telex_guide_wanted`).
     root.toggleAttribute(
       "data-telex-guide",
-      !isTyping && values.telexGuideShown === true,
+      !isTypingTps && !isTypingSokPhah && values.telexGuideShown === true,
     );
     // The stored tag, not the control's: the session reads an unknown one too.
     // Also refreshes setting captions for the current `<select>` values.

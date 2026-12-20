@@ -27,6 +27,7 @@ const CHROMEOS = {
    */
   hiddenControls: [
     "tpsKeyboardShown",
+    "sokphahKeyboardShown",
     "candidateAppearanceMode",
     "fontType",
     "candidateTextSize",

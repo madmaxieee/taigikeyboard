@@ -98,6 +98,14 @@ export class Session {
    */
   shortcuts(has_page_windows: boolean): string;
   /**
+   * A click on a Sok-phah mini keyboard cap: `key` is the ASCII character it types.
+   */
+  sokphahKeyPress(key: string): string;
+  /**
+   * The Sok-phah mini keyboard hint panel's rows, JSON.
+   */
+  sokphahKeyboardRows(): string;
+  /**
    * The Telex guide's card, JSON: `title` and `rows` of `key` and
    * `meaning`, in the display language.
    */
@@ -216,6 +224,12 @@ export interface InitOutput {
     c: number,
   ) => [number, number, number, number];
   readonly session_shortcuts: (a: number, b: number) => [number, number];
+  readonly session_sokphahKeyPress: (
+    a: number,
+    b: number,
+    c: number,
+  ) => [number, number];
+  readonly session_sokphahKeyboardRows: (a: number) => [number, number];
   readonly session_telexGuide: (a: number) => [number, number];
   readonly session_toggleLanguageMode: (a: number) => [number, number];
   readonly session_tpsKeyPress: (

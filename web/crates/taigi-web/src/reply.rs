@@ -7,7 +7,9 @@ use taigi_desktop_core::candidates::{
     CandidateMetrics, CellLayer, ExpandableAxis, ExpandableDisplayMode, ExpandableListModel,
     ExpandableModeChange, ModeTransition, Rect, Track,
 };
-use taigi_desktop_core::keys::{telex_guide_rows, tps_keyboard_rows, LanguageMode};
+use taigi_desktop_core::keys::{
+    sokphah_keyboard_rows, telex_guide_rows, tps_keyboard_rows, LanguageMode,
+};
 use taigi_desktop_core::session::{Emit, ListSelection, LookupTableContent};
 use taigi_desktop_core::settings::InputMode;
 use taigi_desktop_core::strings::{StringKey, StringResolver};
@@ -77,6 +79,10 @@ pub(crate) enum WireEmit<'a> {
     OpenSettings,
     ToggleTpsKeyboard,
     TpsKeyboardCapTyped {
+        row: usize,
+        cap: usize,
+    },
+    SokphahKeyboardCapTyped {
         row: usize,
         cap: usize,
     },
@@ -390,6 +396,48 @@ pub(crate) fn tps_rows_json() -> String {
     serde_json::to_string(&rows).unwrap_or_else(|_| String::from("[]"))
 }
 
+/// One row of the Sok-phah mini keyboard hint panel: `indent` in key widths.
+#[derive(Debug, Serialize)]
+pub(crate) struct WireSokphahRow {
+    indent: f32,
+    caps: Vec<WireSokphahCap>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WireSokphahCap {
+    label: char,
+    key: char,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    initial: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    vowel: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    coda: Option<&'static str>,
+}
+
+/// The Sok-phah mini keyboard rows, as JSON.
+pub(crate) fn sokphah_rows_json() -> String {
+    let rows: Vec<WireSokphahRow> = sokphah_keyboard_rows()
+        .into_iter()
+        .map(|row| WireSokphahRow {
+            indent: row.indent,
+            caps: row
+                .caps
+                .into_iter()
+                .map(|cap| WireSokphahCap {
+                    label: cap.label,
+                    key: cap.key,
+                    initial: cap.initial,
+                    vowel: cap.vowel,
+                    coda: cap.coda,
+                })
+                .collect(),
+        })
+        .collect();
+    serde_json::to_string(&rows).unwrap_or_else(|_| String::from("[]"))
+}
+
 /// The Telex guide's card: the scheme's name over the key table, as the
 /// macOS card draws it (`TelexGuidePanel.makePanel`).
 #[derive(Debug, Serialize)]
@@ -517,6 +565,10 @@ pub(crate) fn wire_emit<'a>(
             row: index.row,
             cap: index.cap,
         },
+        Emit::SokphahKeyboardCapTyped(index) => WireEmit::SokphahKeyboardCapTyped {
+            row: index.row,
+            cap: index.cap,
+        },
     }
 }
 
@@ -586,6 +638,13 @@ mod tests {
             json(Emit::TpsKeyboardCapTyped(TpsKeyCapIndex { row: 1, cap: 2 })),
             r#"{"type":"tpsKeyboardCapTyped","row":1,"cap":2}"#
         );
+        assert_eq!(
+            json(Emit::SokphahKeyboardCapTyped(TpsKeyCapIndex {
+                row: 3,
+                cap: 2
+            })),
+            r#"{"type":"sokphahKeyboardCapTyped","row":3,"cap":2}"#
+        );
     }
 
     #[test]
@@ -611,5 +670,15 @@ mod tests {
         assert_eq!(rows[0]["caps"][0]["label"], first.label.to_string());
         assert_eq!(rows[0]["caps"][0]["glyph"], first.glyph);
         assert_eq!(rows[1]["indent"], 0.5);
+    }
+
+    #[test]
+    fn the_sokphah_rows_are_the_cores() {
+        let rows: serde_json::Value = serde_json::from_str(&sokphah_rows_json()).unwrap();
+        let shared = sokphah_keyboard_rows();
+        assert_eq!(rows.as_array().unwrap().len(), shared.len());
+        assert_eq!(rows[3]["caps"][2]["label"], "C");
+        assert_eq!(rows[3]["caps"][2]["key"], "c");
+        assert_eq!(rows[3]["caps"][2]["initial"], "ts");
     }
 }

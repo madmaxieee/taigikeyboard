@@ -38,7 +38,7 @@ function rowOf(form, name) {
 
 test("the extension options form hides only the key panel and font rows", () => {
   const { form } = optionsMarkup(index, EXTENSION_CUT);
-  for (const name of ["tpsKeyboardShown", "fontType"]) {
+  for (const name of ["tpsKeyboardShown", "sokphahKeyboardShown", "fontType"]) {
     assert.match(rowOf(form, name), /<label class="setting" hidden>/, name);
   }
   for (const name of [
