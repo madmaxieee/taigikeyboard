@@ -159,8 +159,8 @@ fn walk_typed_syllables(
     }
     let face_tone = syllable[letters.len()..].chars().next();
     // D6a: Sok-phah keeps `o`/`oo` strict (no `oonn` alias).
-    // D1 Option A: Sok-phah accepts the shorter `y` alias for `-nnh` (`yh`) syllables,
-    // backtracking so `feyhi` matches `khennh-hi` (`fey` + `hi`) cleanly.
+    // D1 Option A: Sok-phah accepts the shorter `j` alias for `-nnh` (`jh`) syllables,
+    // backtracking so `dejhi` matches `khennh-hi` (`dej` + `hi`) cleanly.
     let alias = if mode == InputMode::Sh {
         crate::shorthand::sh_nnh_short_alias(letters)
     } else {
@@ -1016,20 +1016,20 @@ mod khinsiann_flag_tests {
         use crate::InputMode;
 
         assert_eq!(
-            typed_syllable_walk(InputMode::Sh, "hoy", "honnh").map(|w| (w.ends, w.typed_consumed)),
+            typed_syllable_walk(InputMode::Sh, "hoj", "honnh").map(|w| (w.ends, w.typed_consumed)),
             Some((vec![3], true))
         );
         assert_eq!(
-            typed_syllable_walk(InputMode::Sh, "hoy4", "honnh").map(|w| (w.ends, w.typed_consumed)),
+            typed_syllable_walk(InputMode::Sh, "hoj4", "honnh").map(|w| (w.ends, w.typed_consumed)),
             Some((vec![4], true))
         );
-        assert_eq!(typed_syllable_walk(InputMode::Sh, "hoy5", "honnh"), None);
+        assert_eq!(typed_syllable_walk(InputMode::Sh, "hoj5", "honnh"), None);
         assert_eq!(
-            typed_syllable_walk(InputMode::Sh, "hoyh", "honnh").map(|w| (w.ends, w.typed_consumed)),
+            typed_syllable_walk(InputMode::Sh, "hojh", "honnh").map(|w| (w.ends, w.typed_consumed)),
             Some((vec![4], true))
         );
         assert_eq!(
-            typed_syllable_walk(InputMode::Sh, "hoyh4", "honnh")
+            typed_syllable_walk(InputMode::Sh, "hojh4", "honnh")
                 .map(|w| (w.ends, w.typed_consumed)),
             Some((vec![5], true))
         );
@@ -1038,17 +1038,17 @@ mod khinsiann_flag_tests {
             Some((vec![], true))
         );
         assert_eq!(
-            typed_syllable_walk(InputMode::Sh, "hzyhi", "huann-hí")
+            typed_syllable_walk(InputMode::Sh, "hxjhi", "huann-hí")
                 .map(|w| (w.ends, w.typed_consumed)),
             Some((vec![3, 5], true))
         );
         assert_eq!(
-            typed_syllable_walk(InputMode::Sh, "feyhi", "khennh-hi")
+            typed_syllable_walk(InputMode::Sh, "dejhi", "khennh-hi")
                 .map(|w| (w.ends, w.typed_consumed)),
             Some((vec![3, 5], true))
         );
         assert_eq!(
-            typed_syllable_walk(InputMode::Sh, "feyhhi", "khennh-hi")
+            typed_syllable_walk(InputMode::Sh, "dejhhi", "khennh-hi")
                 .map(|w| (w.ends, w.typed_consumed)),
             Some((vec![4, 6], true))
         );

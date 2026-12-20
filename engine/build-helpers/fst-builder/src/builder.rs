@@ -175,7 +175,7 @@ SH_FROM_TL\tinvalid\t2
                 std::str::from_utf8(&e[..sep]).unwrap().to_string()
             })
             .collect();
-        assert_eq!(keys, vec!["sh:tj5gi2", "sh:tjgi", "tl:tai5gi2"]);
+        assert_eq!(keys, vec!["sh:td5gi2", "sh:tdgi", "tl:tai5gi2"]);
         assert_eq!(distinct_keys, 3);
     }
 
@@ -186,7 +186,7 @@ SH_FROM_TL\tinvalid\t2
     }
 
     #[test]
-    fn sh_from_tl_emits_nnh_yh_and_y_variants() {
+    fn sh_from_tl_emits_nnh_jh_and_j_variants() {
         let input = "SH_FROM_TL\thonnh4\t1\n";
         let (entries, distinct_keys) = collect_entries(input.as_bytes()).expect("collect");
         let mut keys: Vec<String> = entries
@@ -197,7 +197,7 @@ SH_FROM_TL\tinvalid\t2
             })
             .collect();
         keys.sort();
-        assert_eq!(keys, vec!["sh:hoy", "sh:hoy4", "sh:hoyh", "sh:hoyh4"]);
+        assert_eq!(keys, vec!["sh:hoj", "sh:hoj4", "sh:hojh", "sh:hojh4"]);
         assert_eq!(distinct_keys, 4);
     }
 }

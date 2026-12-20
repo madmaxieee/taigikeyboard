@@ -742,16 +742,16 @@ mod tests {
     }
 
     #[test]
-    fn custom_search_keys_emit_sh_nnh_yh_and_y_variants() {
+    fn custom_search_keys_emit_sh_nnh_jh_and_j_variants() {
         let keys = derive_custom_search_keys("honnh");
         let sh_keys: Vec<(&str, &str)> = keys
             .iter()
             .filter(|k| k.family == "sh")
             .map(|k| (k.form, k.key.as_str()))
             .collect();
-        assert!(sh_keys.contains(&("num", "hoyh4")), "{sh_keys:?}");
-        assert!(sh_keys.contains(&("num", "hoy4")), "{sh_keys:?}");
-        assert!(sh_keys.contains(&("notone", "hoyh")), "{sh_keys:?}");
-        assert!(sh_keys.contains(&("notone", "hoy")), "{sh_keys:?}");
+        assert!(sh_keys.contains(&("num", "hojh4")), "{sh_keys:?}");
+        assert!(sh_keys.contains(&("num", "hoj4")), "{sh_keys:?}");
+        assert!(sh_keys.contains(&("notone", "hojh")), "{sh_keys:?}");
+        assert!(sh_keys.contains(&("notone", "hoj")), "{sh_keys:?}");
     }
 }

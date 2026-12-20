@@ -197,7 +197,7 @@ test("sok-phah typing, D11 passive/focused cycle, OOV Shift+Enter, POJ output, a
     assert.equal(tlLine.script, "Tâi-lô · Sok-phah");
 
     // Passive live window shows `;`/`'` quick-pick labels on slots 1/2, keeps cursorVisible: true, and digits type tones.
-    const replies = type(session, "tj5zn5");
+    const replies = type(session, "td5xn5");
     const last = replies.at(-1);
     assert.ok(last);
     const passiveTable = lastOf(last, "lookupTable");
@@ -239,16 +239,16 @@ test("sok-phah typing, D11 passive/focused cycle, OOV Shift+Enter, POJ output, a
     cancel(session);
 
     // Passive `;` picks slot 1 (2nd candidate) and `'` picks slot 2 (3rd candidate).
-    const tj5Last = type(session, "tj5").at(-1);
-    assert.ok(tj5Last);
-    const tj5Table = lastOf(tj5Last, "lookupTable");
-    assert.ok(tj5Table && tj5Table.cells.length >= 3);
-    const secondText = tj5Table.cells[1].text;
-    const thirdText = tj5Table.cells[2].text;
+    const td5Last = type(session, "td5").at(-1);
+    assert.ok(td5Last);
+    const td5Table = lastOf(td5Last, "lookupTable");
+    assert.ok(td5Table && td5Table.cells.length >= 3);
+    const secondText = td5Table.cells[1].text;
+    const thirdText = td5Table.cells[2].text;
     const pickSecond = press(session, ";", "Semicolon");
     assert.equal(lastOf(pickSecond, "commit")?.text, secondText);
 
-    type(session, "tj5");
+    type(session, "td5");
     const pickThird = press(session, "'", "Quote");
     assert.equal(lastOf(pickThird, "commit")?.text, thirdText);
 
@@ -258,7 +258,7 @@ test("sok-phah typing, D11 passive/focused cycle, OOV Shift+Enter, POJ output, a
     const idleQuote = press(session, "'", "Quote");
     assert.equal(lastOf(idleQuote, "commit")?.text, "、");
 
-    const backLast = type(session, "tj5zn5").at(-1);
+    const backLast = type(session, "td5xn5").at(-1);
     assert.ok(backLast);
     const firstText = lastOf(backLast, "lookupTable")?.cells[0].text;
     assert.ok(firstText);
@@ -266,12 +266,12 @@ test("sok-phah typing, D11 passive/focused cycle, OOV Shift+Enter, POJ output, a
     assert.equal(lastOf(backslash, "commit")?.text, `${firstText}、`);
 
     // Enter commits slot 0 directly from passive mode.
-    type(session, "tj5zn5");
+    type(session, "td5xn5");
     const committed = press(session, "Enter", "Enter");
     assert.equal(lastOf(committed, "commit")?.text, "台灣");
 
     // OOV Shift+Enter decodes phonotactically (TL then POJ).
-    type(session, "xik5");
+    type(session, "fik5");
     const oovTl = press(session, "Enter", "Enter", { shift: true });
     assert.equal(lastOf(oovTl, "commit")?.text, "phîk");
 
@@ -289,7 +289,7 @@ test("sok-phah typing, D11 passive/focused cycle, OOV Shift+Enter, POJ output, a
         values: { inputMode: "poj", sokphahEnabled: true },
       }),
     );
-    type(session, "xik5");
+    type(session, "fik5");
     const oovPoj = press(session, "Enter", "Enter", { shift: true });
     assert.equal(lastOf(oovPoj, "commit")?.text, "phêk");
 

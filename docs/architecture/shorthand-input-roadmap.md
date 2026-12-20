@@ -106,20 +106,20 @@ oi     | 0+  | 0+  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |
 
 ## Decided
 
-### D1 — Nasalized checked `-nnh` is `yh` (primary) with per-syllable `y` alias (Option A)
+### D1 — Nasalized checked `-nnh` is `jh` (primary) with per-syllable `j` alias (Option A)
 
-- **Choice**: Revise D1 from backwards `hy` to **primary `-nnh = yh`** (matching TL order `<nn> + <h>`, e.g. `honnh` → `h` + `o` + `y` + `h`) **plus per-syllable shorter alias `y`** (`<nn>`), keeping `y` as a single **coda-only** key.
-  - **Normal composing / candidates**: typing `hoy` surfaces both `honn` and `honnh` (ranked by frequency); typing `hoy4` / `hoy8` surfaces `honnh` only (`0.00%` real toned collisions because `-nn` takes tones `1,2,3,5,6,7,9` while `-nnh` takes only `4,8`); typing `hoyh` / `hoyh4` / `hoyh8` narrows explicitly to `honnh` only.
-  - **`Shift+Enter` (`decode_sh_buffer`, Design X)**: `hoy` → `honn`, `hoy4` / `hoy8` → `honnh` / `ho̍nnh` (checked tone `4`/`8` promotes `-nn` to `-nnh` when present in `TL_FINALS`), `hoyh` / `hoyh4` / `hoyh8` → `honnh` / `honnh` / `ho̍nnh`, and the DP tie-breaker `(unparseable_chars, syllable_count, nnh_count)` keeps `hzyhi` (`歡喜`) as `huann-hi` / `hoaⁿhi` rather than `huannh-i`.
-- **Benchmark (full E1–E3 harness, 15,523 clauses)**:
+- **Choice**: Revise D1 from backwards `hy` to **primary `-nnh = jh`** (matching TL order `<nn> + <h>`, e.g. `honnh` → `h` + `o` + `j` + `h`) **plus per-syllable shorter alias `j`** (`<nn>`), with **`j` as Dual `I+C` (`j / -nn`)** so `"jh"` occurs at the end of a valid syllable only on `-nnh` syllables (`V ∩ C = ∅` and initial `j` never precedes `h`).
+  - **Normal composing / candidates**: typing `hoj` surfaces both `honn` and `honnh` (ranked by frequency); typing `hoj4` / `hoj8` surfaces `honnh` only (`0.00%` real toned collisions because `-nn` takes tones `1,2,3,5,6,7,9` while `-nnh` takes only `4,8`); typing `hojh` / `hojh4` / `hojh8` narrows explicitly to `honnh` only.
+  - **`Shift+Enter` (`decode_sh_buffer`, Design X)**: `hoj` → `honn`, `hoj4` / `hoj8` → `honnh` / `ho̍nnh` (checked tone `4`/`8` promotes `-nn` to `-nnh` when present in `TL_FINALS`), `hojh` / `hojh4` / `hojh8` → `honnh` / `honnh` / `ho̍nnh`, and the DP tie-breaker `(unparseable_chars, syllable_count, nnh_count)` keeps `hxjhi` (`歡喜`) as `huann-hi` / `hoaⁿhi` rather than `huannh-i`.
+- **Benchmark (historical E1–E3 verification, 15,523 clauses)**:
 
 | Variant | Corp ks/syl | Dict Coll (notone / toned) | Clause DAG mean | Viterbi Words / Clauses |
 |---|---:|---:|---:|---:|
-| `D5_hy` (old D1) | 2.307 | 0.64% / 0.00% | 30.84 | 99.10% / 95.25% |
-| `D5_yh` (`-nnh = yh`) | 2.307 | 0.64% / 0.00% | 30.91 (+0.07) | 99.10% / 95.24% (−0.01 pp) |
-| `D5_y` (`-nnh = y`) | 2.306 | 0.70% / 0.00% | 30.94 (+0.10) | 99.10% / 95.25% (tie) |
+| `14v_hy` (old D1) | 2.307 | 0.64% / 0.00% | 30.84 | 99.10% / 95.25% |
+| `14v_nnh_2key` (primary `<nn>+h`) | 2.307 | 0.64% / 0.00% | 30.91 (+0.07) | 99.10% / 95.24% (−0.01 pp) |
+| `14v_nnh_1key` (short `<nn>`) | 2.306 | 0.70% / 0.00% | 30.94 (+0.10) | 99.10% / 95.25% (tie) |
 
-- **Why Option A**: Backwards `hy` is hard to remember; only **172** rows in `dictionary.csv` contain `-nnh` (46 single-syllable, 126 multi-syllable), so dual-emitting `yh` + `y` adds only ~344 FST entries out of ~338k (~0.1%). `D5_y` adds 17 single-syllable and 32 multi-syllable toneless `-nn`/`-nnh` overlaps (intended so `hoy` surfaces `honnh`) with **0** real toned collisions. Adding `nnh_count` as the 3rd DP tie-breaker fixes 918/940 toneless `nn + h` words (`hzyhi` → `huann-hi`, `sqyhb` → `siann-hue`, `feyhvam` → `khennh-tham`) with 0/940 and 0/172 errors when toned or hyphenated.
+- **Why Option A**: Backwards `hy` is hard to remember; only **172** rows in `dictionary.csv` contain `-nnh` (46 single-syllable, 126 multi-syllable), so dual-emitting `jh` + `j` adds only ~344 FST entries out of ~338k (~0.1%). The short alias adds 17 single-syllable and 32 multi-syllable toneless `-nn`/`-nnh` overlaps (intended so `hoj` surfaces `honnh`) with **0** real toned collisions. Adding `nnh_count` as the 3rd DP tie-breaker fixes 918/940 toneless `nn + h` words (`hxjhi` → `huann-hi`, `szjhb` → `siann-hue`, `dejhvam` → `khennh-tham`) with 0/940 and 0/172 errors when toned or hyphenated.
 
 ### D2 — Syllabic `m` and `ng` reuse shared consonant keys via double-tap
 
@@ -150,32 +150,32 @@ oi     | 0+  | 0+  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |
 
 ### D5 — 14v QWERTY keymap (`c = ts`, `r` pure, physical `-` key)
 
-- **Choice**: Lock the globally optimized **14v (`c = ts`, `r` pure, physical `-` key)** ANSI QWERTY layout (found via scan of 8,640 zero-toned-collision 14v partitions + exact `8! = 40,320` QAP polish):
+- **Choice**: Lock the **14v (`c = ts`, `r` pure, physical `-` key)** ANSI QWERTY layout (scheme comparison: [`../reports/2026-12-20-sokphah-scheme-comparison.md`](../reports/2026-12-20-sokphah-scheme-comparison.md)):
 
 ```text
 +--------+--------+--------+--------+--------+--------+--------+--------+--------+--------+
 | Q      | W      | E      | R      | T      | Y      | U      | I      | O      | P      |
-|  V:ia  | tsh/au |  V:e   | r*mod  |  t/-t  |  C:nn  |  V:u   |  V:i   |  V:o   |  p/-p  |
+|  V:iu  | tsh/au |  V:e   | r*mod  |  t/-t  | ng/-ng |  V:u   |  V:i   |  V:o   |  p/-p  |
 +--------+--------+--------+--------+--------+--------+--------+--------+--------+--------+
   +--------+--------+--------+--------+--------+--------+--------+--------+--------+
   | A      | S      | D      | F      | G      | H      | J      | K      | L      |
-  |  V:a   |  I:s   | ng/-ng | kh/iu  |  g/io  |  h/-h  |  j/ai  |  k/-k  |  I:l   |
+  |  V:a   |  I:s   | kh/ai  | ph/oo  |  g/io  |  h/-h  | j/-nn  |  k/-k  |  I:l   |
   +--------+--------+--------+--------+--------+--------+--------+--------+--------+
     +--------+--------+--------+--------+--------+--------+--------+
     | Z      | X      | C      | V      | B      | N      | M      |
-    |  V:ua  | ph/oo  |  I:ts  | th/ui  |  b/ue  |  n/-n  |  m/-m  |
+    |  V:ia  |  V:ua  |  I:ts  | th/ui  |  b/ue  |  n/-n  |  m/-m  |
     +--------+--------+--------+--------+--------+--------+--------+
 ```
 
 - **Role maps**:
-  - **Pure-V (7)**: `a, e, i, o, u, q=ia, z=ua`
-  - **Dual `I+V` (7)**: `b:b/ue, f:kh/iu, g:g/io, j:j/ai, v:th/ui, w:tsh/au, x:ph/oo`
-  - **Dual `I+C` (7)**: `d:ng, h, k, m, n, p, t`
-  - **Pure-I (3)**: `c:ts, l, s` · **Pure-C (1)**: `y:nn` (`nnh = yh / y`, see **D1**) · **Dialectal mod (1)**: `r`
-  - **Dropped 2-key core (2)**: `iau = qu`, `uai = zi`
-  - **Dialectal 2-key (11, all `<v>+r`)**: `ir=ir, er=er, or=or, ior=gr, ioo=xr, ere=br, ee=ar, iri=ur, ie=qr, iai=jr, oi=vr`
-- **Metrics (vs `TL_BASELINE`)**: `2.384` `dict_w` / `2.307` corpus ks/syl (**−25.5%** vs `3.096`), `0.64% / 0.00%` dict collisions (vs `1.23% / 0.00%`), `30.8` clause DAG mean (vs `530.6`), **`99.10% / 95.25%`** Viterbi exact words/clauses (**+6.84 pp** over TL's `88.41%`), `40.38%` home row, **`55.00%`** hand alternation (vs `54.49%`), `7.75%` NR-SFB, **`1.89%`** repeat-key (vs `4.55%`), **`9.63%`** total SFB (**−2.02 pp** vs `11.65%`), `8.67%` scissor, **`12.05%`** toned total SFB (vs `12.69%`).
-- **Why**: Keeps familiar `c = ts` (matching the existing `c → ts/ch` feature), preserves all 14 core vowels (including 1-key `ui`) and transparent `<v>+r` dialectals, avoids the right-index `y=ia` SFB bottleneck (`yh/yu/yn/ym`), and places `ai` on home-row `j` (`j/ai`), fixing the `ài ê` collision class while lifting hand alternation to `55.00%`. Explicit hyphens are rarely needed (`95.25%` clause accuracy without hyphens or tones), so keeping the physical `-` key beats sacrificing a phoneme slot.
+  - **Pure-V (8)**: `a, e, i, o, u, q=iu, z=ia, x=ua`
+  - **Dual `I+V` (6)**: `b:b/ue, d:kh/ai, f:ph/oo, g:g/io, v:th/ui, w:tsh/au`
+  - **Dual `I+C` (8)**: `h, j:j/-nn, k, m, n, p, t, y:ng/-ng`
+  - **Pure-I (3)**: `c:ts, l, s` · **Dialectal mod (1)**: `r`
+  - **Dropped 2-key core (2)**: `iau = zu`, `uai = xi`
+  - **Dialectal 2-key (11, all `<v>+r`)**: `ir=ir, er=er, or=or, ior=gr, ioo=fr, ere=br, ee=ar, iri=ur, ie=zr, iai=dr, oi=vr`
+- **Metrics (vs `TL_BASELINE`, 15,889 clauses / 169,696 dict entries)**: `2.384` `dict_w` / `2.306` corpus keystrokes/syllable (**−25.5%** vs `3.094`), `0.64% / 0.00%` multi-syllable dict collisions (vs `1.23% / 0.00%`), `40.9` raw clause DAG mean (vs `3,690.7` raw / `530.6` engine TL), `92.75%` unigram clause boundary accuracy (vs `85.93%` raw TL), `38.98%` home row, **`55.55%`** hand alternation (vs `54.50%` TL), `8.32%` non-repeat SFB, **`2.00%`** repeat-key (vs `4.55%` TL), **`10.32%`** toneless total SFB (**−1.31 pp** vs `11.63%` TL), **`12.57%`** full-toned total SFB (vs `12.71%` TL). End-to-end word-commit simulation (`83,834` corpus words ranked by `dictionary.bin` `walker_cost`, toneless → `Space` if Top-1, else tone → `Space` / `;` / `'` / `Tab+4..9` / page): **`4.47` keys/word (`3.13` keys/syllable, −20.1%; ideal Top-1 ceiling `4.30` keys/word / `3.00` keys/syllable, −20.8%)** vs Simple Number Tone's `5.60` keys/word (`3.91` keys/syllable).
+- **Why**: Keeps `c = ts, s, l` Pure-I (holding clause DAG branching low and avoiding the `3×` blowup of overloading `c = ts`), pairs `-nn` onto `j`'s empty coda slot (`j / -nn`) to eliminate the lone Pure-C key and gain an 8th Pure-V slot (`iu, ia, ua`, keeping `V ∩ C = ∅` and 0 single-syllable collisions across all `2,226` legal pairs), places `ng / -ng` on right-hand `y` (`55.55%` hand alternation), places common diphthongs (`q=iu, d=ai, v=ui, x=ua`, with `z=ia` adjacent) on positions familiar from established shuangpin schemes, keeps transparent `<v>+r` dialectals, and keeps physical `-`.
 
 ### D6a — Reject `o`/`oo` before-coda aliasing
 
@@ -194,8 +194,8 @@ oi     | 0+  | 0+  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |
 
 - **Choice**: Adopt **Design X** (`Shift+Enter` = phonotactic decode to TL/POJ), mirroring TL/POJ `CommitLiteral` ("Output What You Are Typing").
   - `Enter` / `Space` commits the highlighted candidate (slot 0 — walker's best Hanji / TL / POJ; falls back to phonotactic decode when no dictionary candidate exists).
-  - `Shift+Enter` decodes any phonotactically valid Sok-phah syllable (`TL_INITIALS × TL_FINALS`, exact 1-to-1 bijection, whether in `dictionary.csv` or OOV — e.g. `xik5` → `phîk`, `tj5-xik5` → `tâi-phîk`) into tone-marked TL/POJ (respecting D7c output script and D10 recasing), falling back to raw ASCII only on unparseable stretches.
-- **Trade-off**: English words that accidentally match valid Sok-phah syllables also decode (`code` → `tsonge`, `face` → `khatse`, `java` → `jatha`), so typing English relies on the Shift-tap English mode toggle.
+  - `Shift+Enter` decodes any phonotactically valid Sok-phah syllable (`TL_INITIALS × TL_FINALS`, exact 1-to-1 bijection, whether in `dictionary.csv` or OOV — e.g. `fik5` → `phîk`, `td5-fik5` → `tâi-phîk`) into tone-marked TL/POJ (respecting D7c output script and D10 recasing), falling back to raw ASCII only on unparseable stretches.
+- **Trade-off**: English words that accidentally match valid Sok-phah syllables also decode (`code` → `tsokhe`, `face` → `phatse`, `java` → `jatha`), so typing English relies on the Shift-tap English mode toggle.
 - **Alternative rejected**: Design Y (synthesizing a phonotactic OOV candidate in slot 0 / `Enter` while keeping `Shift+Enter` as raw ASCII).
 
 ### D7c — Output script
@@ -217,7 +217,7 @@ oi     | 0+  | 0+  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |
 
 ### D10 — Capitalization
 
-- **Choice**: Per-syllable recasing (`Cqh` → `Tsia̍h`, `CQH` → `TSIA̍H`, `Tjzn` → `Tâi-uân`), because Sok-phah keys map 1→many letters (`c` → `ts`, `q` → `ia`).
+- **Choice**: Per-syllable recasing (`Czh` → `Tsia̍h`, `CZH` → `TSIA̍H`, `Tdxn` → `Tâi-uân`), because Sok-phah keys map 1→many letters (`c` → `ts`, `z` → `ia`).
 
 ### D11 — Candidate-window interaction (Option 1)
 
@@ -254,7 +254,7 @@ That leaves **18 keys that are never codas** (8 pure + 10 non-coda initials):
 |---|---|---|---|---|
 | **1-key vowel clusters** | **14** (`a, e, i, o, oo, u, ai, au, ia, io, iu, ua, ue, ui`); `uai, iau` 2-key | **16** (Core 16) — 98.98% freq | **18** (Core 16 + `ir, er`) — 99.64% freq | **22** (Core 16 + `ir, er, or, ere, ior, ioo`) — 99.96% freq |
 | **2-key dialectal clusters** | **11** via pure modifier `r` (`<core_v>+r`) | **11** via pure modifier `r` | **9** (`or, ere, ior, ioo` + rare 5) via 2-key combos | **5** rare only (`ee, iri, ie, iai, oi`) |
-| **26-key slot partition** *(all 17 initials)* | • `7` Pure `V`<br>• `7` Dual `I+V` (never coda)<br>• `3` Pure `I` (`ts, s, l`)<br>• `1` Pure dialectal key (`r`)<br>• `7` Dual `I+C`<br>• `1` Pure `C` (`nn`) | • `7` Pure `V`<br>• `9` Dual `I+V` (never coda)<br>• `1` Pure `I`<br>• `1` Pure dialectal key (`r`)<br>• `7` Dual `I+C`<br>• `1` Pure `C` (`nn`) | • `8` Pure `V`<br>• `10` Dual `I+V`<br>• `7` Dual `I+C`<br>• `1` Pure `C` (`nn`) | • `8` Pure `V`<br>• `10` Dual `I+V`<br>• **`4` Triple `I+V+C`** *(forced by `22 + 8 = 30 > 26`)*<br>• `3` Dual `I+C`<br>• `1` Pure `C` (`nn`) |
+| **26-key slot partition** *(all 17 initials)* | • `8` Pure `V`<br>• `6` Dual `I+V` (never coda)<br>• `3` Pure `I` (`ts, s, l`)<br>• `1` Pure dialectal key (`r`)<br>• `8` Dual `I+C` (`j:j/-nn, y:ng/-ng`) | • `7` Pure `V`<br>• `9` Dual `I+V` (never coda)<br>• `1` Pure `I`<br>• `1` Pure dialectal key (`r`)<br>• `7` Dual `I+C`<br>• `1` Pure `C` (`nn`) | • `8` Pure `V`<br>• `10` Dual `I+V`<br>• `7` Dual `I+C`<br>• `1` Pure `C` (`nn`) | • `8` Pure `V`<br>• `10` Dual `I+V`<br>• **`4` Triple `I+V+C`** *(forced by `22 + 8 = 30 > 26`)*<br>• `3` Dual `I+C`<br>• `1` Pure `C` (`nn`) |
 | **`Vowel ∩ Coda` overlap** | **0 keys** (disjoint) | **0 keys** (disjoint) | **0 keys** (disjoint) | **≥ 4 keys** (3-way `I+V+C`) |
 | **Boundary ambiguity sources** | 1. `I∩C` (7 keys, same class as TL)<br>2. `I∩V` (7 keys; `ts, s, l` protected) | 1. `I∩C` (7 keys)<br>2. `I∩V` (9 keys) | Same as A-16v, with `I∩V = 10` (`er:x` regression) | Everything in A+, plus **3-way splits** on the 4 `I+V+C` keys |
 
@@ -329,7 +329,7 @@ Physical ANSI QWERTY ergonomics measured over all **15,523** running-text clause
 | Candidate | Corp ks/syl | Coll (n / t) | Clause DAG mean | Vit W / C | Home% | Alt% | NR-SFB% | TotSFB% | Toned TotSFB% | Status / Notes |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | **`TL_BASELINE`** | 3.096 | 1.23% / 0.00% | 530.6 | 98.00% / 88.41% | 43.02% | 54.49% | 7.09% | 11.65% | 12.69% | Baseline |
-| **Locked 14v (`c = ts`, `-` key)** | **2.307** | 0.64% / 0.00% | **30.8** | **99.10% / 95.25%** | 40.38% | **55.00%** | 7.75% | 9.63% | **12.05%** | **Locked (D5)**; `1.89%` repeat, `8.67%` scis |
+| **Locked 14v (`c = ts`, `-` key)** | **2.306** | 0.64% / 0.00% | 40.9 *(raw)* | — / 92.75% *(unigram)* | 38.98% | **55.55%** | 8.32% | 10.32% | 12.57% | **Locked (D5)**; `2.00%` repeat; full breakdown in [`reports/2026-12-20-sokphah-scheme-comparison.md`](../reports/2026-12-20-sokphah-scheme-comparison.md) |
 | `14V_ERGO_OPT` (`f = ts`) | 2.307 | 0.63% / 0.00% | 30.9 | 99.09% / 94.95% | 41.12% | 54.74% | **6.98%** | **9.03%** | 12.43% | Lowest NR-SFB; traded `+0.77 pp` for `c = ts`, `+0.30 pp` Vit C, lower toned SFB |
 | `14V_BALANCED` (`y=ia, w=ua, d=ng, f=ts`) | 2.307 | 0.63% / 0.00% | — | 99.07% / 95.14% | **41.97%** | 52.29% | 10.50% | 12.45% | 15.21% | Right-index `y=ia` bottleneck (`yh/yu/yn/ym` = 2.37% of bigrams) |
 | `14V_MNEMONIC` (`v=ng, z=nn`) | 2.307 | 0.62% / 0.00% | — | 99.14% / 94.85% | 34.60% | 51.82% | 11.74% | 13.82% | 15.51% | Beat `z=ng, v=nn` on 2,160/2,160 pairings; highest NR-SFB & lowest home row |
@@ -351,7 +351,7 @@ Physical ANSI QWERTY ergonomics measured over all **15,523** running-text clause
 
 ### Payoff & footprint
 
-Measured over **169,696** parsed rows (**144,129** multi-syllable rows → **15,751** distinct `sh-abbrev:` keys, **`0`** containing `r` or `y`) in `dictionary/output/dictionary.csv` and **7,787 sentences** (**15,485** multi-word clauses, **32,101** multi-syllable word tokens = **40.2%** of words) in `corpus/taigi-typing/exampleSentences.js`:
+Measured over **169,696** parsed rows (**144,129** multi-syllable rows → **15,751** distinct `sh-abbrev:` keys, **`0`** containing `r`) in `dictionary/output/dictionary.csv` and **7,787 sentences** (**15,485** multi-word clauses, **32,101** multi-syllable word tokens = **40.2%** of words) in `corpus/taigi-typing/exampleSentences.js`:
 
 - **Keystroke savings**: **−8.3%** of all corpus body keystrokes (top-1 only, 0 extra pick keys) → **−12.5%** (top-3, compounding with `;` / `'`) → **−35.6%** theoretical ceiling across all multi-syllable words.
 - **FST cost**: `+~1.2–1.5 MB` in `dictionary.fst` (`~144k` entries).
@@ -362,23 +362,23 @@ Measured over **169,696** parsed rows (**144,129** multi-syllable rows → **15,
 | Regime | Distinct keys | Weighted freq share | Buffer behavior | Examples |
 |---|---:|---:|---|---|
 | **`C4` Pure dead buffer** *(0 syllable parse, 0 `sh:` prefix)* | `9,314` (`59.1%`) | `48.6%` | `sh-abbrev:` is the only source → lands at slot 0 | `sm` `啥物`, `tc` `代誌`, `sc` `所在`, `cp` `食飯`, `mk` `物件`, `knj` `今仔日` |
-| **`C3` Partial-prefix only** *(0 full parse, matches `sh:<raw>*`)* | `1,282` (`8.1%`) | `16.3%` | Competes with Step 4b `PARTIAL_PREFIX` *(Edge case 1)* | `gn` `囝仔`, `qs` `也是`, `bs`/`es` `會使`, `fk` `看見` |
-| **`C1` Exact dict word** *(matches `sh:<raw>` 1- or 2+-syl word)* | `1,702` (`10.8%`) *(522 1-syl, 1,180 2+-syl)* | `29.7%` | `abbreviation` keeps full reading at slot 0; `;` picks abbrev | `tz` `大` vs `台灣`, `ww` `草` vs `親像`, `lf` `流` vs `來去`, `iv` `以為` vs `因為` |
+| **`C3` Partial-prefix only** *(0 full parse, matches `sh:<raw>*`)* | `1,282` (`8.1%`) | `16.3%` | Competes with Step 4b `PARTIAL_PREFIX` *(Edge case 1)* | `gn` `囝仔`, `zs` `也是`, `bs`/`es` `會使`, `dk` `看見` |
+| **`C1` Exact dict word** *(matches `sh:<raw>` 1- or 2+-syl word)* | `1,702` (`10.8%`) *(522 1-syl, 1,180 2+-syl)* | `29.7%` | `abbreviation` keeps full reading at slot 0; `;` picks abbrev | `tx` `大` vs `台灣`, `ww` `草` vs `親像`, `ld` `來` vs `來去`, `iv` `以為` vs `因為` |
 | **`C2` Multi-word walker only** *(≥2 valid syllables, no single dict word)* | `3,453` (`21.9%`) | `5.4%` | Multi-edge `walker_slot0` locks slot 0 *(Edge case 2)* | `kaj` `"共愛"` vs `今仔日`, `pbj` `"飛愛"` vs `白話字`, `ab` `"仔話"` vs `猶未`, `jw` `"愛後"` vs `而且` |
 
 ### Five edge cases & required fixes before enabling
 
 1. **Mid-typing partial-prefix hijack (`P1` ranking fix)**:
-   - TL's `coverage_kind_rank(ABBREV) < PARTIAL_PREFIX` (`engine/ranking/src/sort_key.rs`) hijacks **`25.7%` (`2,385 / 9,291`)** of corpus intermediate prefix states where Step 4b already places the target word at slot 0 (`tjc` while typing `代誌 tjci` → `大日子`, `ann` → `暗貓貓`, `takk` → `大頷頸管`, `anc` → `案內狀`).
-   - Tying `PARTIAL_PREFIX` with `ABBREV` in `coverage_kind_rank` under Sok-phah so `walker_cost` / `score` / `frequency` decides (`P1`, `PARTIAL_PREFIX` winning ties) cuts hijacks **40×** to **`0.6%` (`59 / 9,291`)** — leaving desirable high-frequency abbreviations (`tzl` `台灣人`, `ac` `按怎`, `wl` `出來`, `wp` `厝邊`) — while preserving **`14.2%`** whole-word slot-0 accuracy (vs `14.5%` under `P0`, `11.8%` under `P2`).
+   - TL's `coverage_kind_rank(ABBREV) < PARTIAL_PREFIX` (`engine/ranking/src/sort_key.rs`) hijacks **`25.7%` (`2,385 / 9,291`)** of corpus intermediate prefix states where Step 4b already places the target word at slot 0 (`tdc` while typing `代誌 tdci` → `大日子`, `ann` → `暗貓貓`, `takk` → `大頷頸管`, `anc` → `案內狀`).
+   - Tying `PARTIAL_PREFIX` with `ABBREV` in `coverage_kind_rank` under Sok-phah so `walker_cost` / `score` / `frequency` decides (`P1`, `PARTIAL_PREFIX` winning ties) cuts hijacks **40×** to **`0.6%` (`59 / 9,291`)** — leaving desirable high-frequency abbreviations (`txl` `台灣人`, `ac` `按怎`, `wl` `出來`, `wp` `厝邊`) — while preserving **`14.2%`** whole-word slot-0 accuracy (vs `14.5%` under `P0`, `11.8%` under `P2`).
 2. **`C2` learned-abbreviation graduation**:
    - Keeping multi-edge `walker_slot0` ahead of unpicked `sh-abbrev:` gives **`0.00%` (`0 / 15,485`)** continuous clause Viterbi regressions (only `6 / 15,485` short clauses like `ài ū` = `ju` and `sī ē` = `sie` match an `sh-abbrev:` key).
    - However, `picked_extension_outranks_sentence` (`engine/composing/src/continuous/assemble.rs`) currently checks only `COVERAGE_KIND_PARTIAL_PREFIX`; it must also admit `COVERAGE_KIND_ABBREV` so a single user pick on `kaj` → `今仔日` (`abbrev_count`) promotes it over `"共愛"`.
 3. **`3A` syllabic nasals & 2-key vowels**:
-   - Rule A (`sh_syl[0]`, strictly 1 char/syllable) vs Rule B (whole onset/vowel cluster: `mm`, `dd`, `qu`, `zi`, `<v>r`) differs on **`1,678 / 144,129` (`1.16%`)** multi-syllable rows (mostly `m̄-*` like `毋是` `ms` vs `mms`, `ǹg-*` `向望` `db` vs `ddb`, `iáu-*` `猶未` `qb` vs `qub`).
-   - Recommended: Rule A primary, optionally dual-emitting `mm` / `dd` Rule B aliases (`+~400` FST keys, `<0.1%`, mirroring D1's `-nnh` dual-emit). Reject buffers containing `r` or `y` upfront in `abbrev_query`.
-4. **Hyphenated disambiguation (`t-z`, `k-a-j`, `w-f`, `--fl`)**:
+   - Rule A (`sh_syl[0]`, strictly 1 char/syllable) vs Rule B (whole onset/vowel cluster: `mm`, `yy`, `zu`, `xi`, `<v>r`) differs on **`1,678 / 144,129` (`1.16%`)** multi-syllable rows (mostly `m̄-*` like `毋是` `ms` vs `mms`, `ǹg-*` `向望` `yb` vs `yyb`, `iáu-*` `猶未` `zb` vs `zub`).
+   - Recommended: Rule A primary, optionally dual-emitting `mm` / `yy` Rule B aliases (`+~400` FST keys, `<0.1%`, mirroring D1's `-nnh` dual-emit). Reject buffers containing `r` upfront in `abbrev_query`.
+4. **Hyphenated disambiguation (`t-x`, `k-a-j`, `w-f`, `--fl`)**:
    - Lifts whole-word slot-0 accuracy from **`14.2% → 22.4%`** with **`0.0%`** mid-typing hijacks because non-vowel chunks eliminate `FULL` and `walker_slot0`.
-   - Wire `InputMode::Sh` into `AbbrevQuery::admits_tl_reading` (`engine/lexicon/src/continuous/abbrev.rs`): `Unit` = 1 ASCII letter `∉ {'r', 'y'}`, multi-char `Cluster` accepted iff it is not a valid single Sok-phah syllable (rejecting phonetic hyphenated typing such as `si-k`).
+   - Wire `InputMode::Sh` into `AbbrevQuery::admits_tl_reading` (`engine/lexicon/src/continuous/abbrev.rs`): `Unit` = 1 ASCII letter `≠ 'r'`, multi-char `Cluster` accepted iff it is not a valid single Sok-phah syllable (rejecting phonetic hyphenated typing such as `si-k`).
 5. **D10 per-syllable recasing**:
-   - Step 4c currently runs whole-segment `recase_all` (`engine/composing/src/continuous/recase.rs`). For Sok-phah abbreviations under Rule A (1 letter per syllable), recase each output syllable from its corresponding raw letter index (`tZ` → `tâi-Uân`, `CP` → `TSIA̍H-PN̄G`).
+   - Step 4c currently runs whole-segment `recase_all` (`engine/composing/src/continuous/recase.rs`). For Sok-phah abbreviations under Rule A (1 letter per syllable), recase each output syllable from its corresponding raw letter index (`tX` → `tâi-Uân`, `CP` → `TSIA̍H-PN̄G`).

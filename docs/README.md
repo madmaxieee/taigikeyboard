@@ -122,6 +122,7 @@ A report stays while code cites it, it holds rationale found nowhere else, or it
 | `reports/2026-10-30-walker-bigram-penalty.md` | Bigram P6.1 — penalty-only conditional bigram in the walker simulator |
 | `reports/2026-12-08-live-conversion-survey.md` | Live conversion (preedit shows the model's pick before Enter) in model-based IMEs; research open |
 | `reports/2026-12-07-hanlo-usage-tsbp.md` | Which words Han-Lo text writes in romanization (tsbp); input for pricing Hàn-Lô lām romanization twins |
+| `reports/2026-12-20-sokphah-scheme-comparison.md` | Sok-phah 14v vs. Simple Number Tone and Telex (`c → ts`, `f → -`) — continuous and end-to-end word-commit benchmarks with plain-English metric definitions |
 | `releases/v3.5.8/plan.md` | v3.5.8 continuous-input plan (code still cites its phases) |
 
 ## Other

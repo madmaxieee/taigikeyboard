@@ -35,10 +35,10 @@ fn syllable_inventory_contains_sh_key() {
         Ok(state
             .syllable_inventory
             .as_ref()
-            .is_some_and(|inv| inv.contains_in(InputMode::Sh, "tj5")))
+            .is_some_and(|inv| inv.contains_in(InputMode::Sh, "td5")))
     })
     .unwrap();
-    assert!(present, "syllables.fst must contain sh:tj5");
+    assert!(present, "syllables.fst must contain sh:td5");
 }
 
 #[test]
@@ -47,14 +47,14 @@ fn continuous_sokphah_core_nasals_dialectals_and_boundaries() {
         return;
     }
     for (raw, expected) in [
-        ("tjgi", "台語"),
-        ("tj5gi2", "台語"),
-        ("cqh", "食"),
+        ("tdgi", "台語"),
+        ("td5gi2", "台語"),
+        ("czh", "食"),
         ("mm", "毋"),
-        ("dd", "黃"),
-        ("gd", "用"),
-        ("qu", "妖"),
-        ("zi", "歪"),
+        ("yy", "黃"),
+        ("gy", "用"),
+        ("zu", "妖"),
+        ("xi", "歪"),
     ] {
         let cells = fetch_sh(raw, false);
         assert!(
@@ -63,30 +63,30 @@ fn continuous_sokphah_core_nasals_dialectals_and_boundaries() {
         );
     }
 
-    // D1 Option A: `-nnh` primary `yh` plus short alias `y`.
-    for raw in ["hoy", "hoy4", "hoyh", "hoyh4"] {
+    // D1 Option A: `-nnh` primary `jh` plus short alias `j`.
+    for raw in ["hoj", "hoj4", "hojh", "hojh4"] {
         let cells = fetch_sh(raw, false);
         assert!(
             has_hanji(&cells, "乎"),
             "{raw}: expected 乎 (honnh); got {cells:?}"
         );
     }
-    let hoy5_cells = fetch_sh("hoy5", false);
+    let hoj5_cells = fetch_sh("hoj5", false);
     assert!(
-        !has_hanji(&hoy5_cells, "乎"),
-        "hoy5 must not surface honnh (乎); got {hoy5_cells:?}"
+        !has_hanji(&hoj5_cells, "乎"),
+        "hoj5 must not surface honnh (乎); got {hoj5_cells:?}"
     );
-    let hoy_cells = fetch_sh("hoy", false);
+    let hoj_cells = fetch_sh("hoj", false);
     assert!(
-        hoy_cells
+        hoj_cells
             .iter()
             .any(|c| c.1.contains("nn") && !c.1.contains("nnh")),
-        "hoy should also surface -nn candidates alongside honnh; got {hoy_cells:?}"
+        "hoj should also surface -nn candidates alongside honnh; got {hoj_cells:?}"
     );
-    let hzyhi_cells = fetch_sh("hzyhi", false);
+    let hxjhi_cells = fetch_sh("hxjhi", false);
     assert!(
-        has_hanji(&hzyhi_cells, "歡喜"),
-        "hzyhi should surface 歡喜; got {hzyhi_cells:?}"
+        has_hanji(&hxjhi_cells, "歡喜"),
+        "hxjhi should surface 歡喜; got {hxjhi_cells:?}"
     );
 
     // Explicit dialectal `<v>+r` resolves without panicking or dropping lookup.
@@ -94,17 +94,17 @@ fn continuous_sokphah_core_nasals_dialectals_and_boundaries() {
     assert!(!er_cells.is_empty(), "er should return candidates");
 
     // Explicit `-` and `--` boundaries are honored.
-    let plain_split = fetch_sh("tj5-gi2", false);
+    let plain_split = fetch_sh("td5-gi2", false);
     assert!(
         has_hanji(&plain_split, "台語"),
-        "tj5-gi2 should keep 台語; got {plain_split:?}"
+        "td5-gi2 should keep 台語; got {plain_split:?}"
     );
-    let khinsiann_split = fetch_sh("fi--ah", false);
+    let khinsiann_split = fetch_sh("di--ah", false);
     assert!(
         khinsiann_split
             .iter()
             .any(|c| c.1.contains("--") && c.0.as_deref() == Some("去矣")),
-        "fi--ah should keep 去矣 with --; got {khinsiann_split:?}"
+        "di--ah should keep 去矣 with --; got {khinsiann_split:?}"
     );
 }
 
@@ -131,27 +131,27 @@ fn d7c_tl_vs_poj_output_and_d10_recasing() {
     if !production_lexicon_ready() {
         return;
     }
-    let tl_cqh = fetch_sh("cqh", false);
-    let poj_cqh = fetch_sh("cqh", true);
+    let tl_czh = fetch_sh("czh", false);
+    let poj_czh = fetch_sh("czh", true);
     assert!(
-        tl_cqh
+        tl_czh
             .iter()
             .any(|c| c.0.as_deref() == Some("食") && c.1 == "tsia̍h"),
-        "TL output should render tsia̍h; got {tl_cqh:?}"
+        "TL output should render tsia̍h; got {tl_czh:?}"
     );
     assert!(
-        poj_cqh
+        poj_czh
             .iter()
             .any(|c| c.0.as_deref() == Some("食") && c.1 == "chia̍h"),
-        "POJ output should render chia̍h; got {poj_cqh:?}"
+        "POJ output should render chia̍h; got {poj_czh:?}"
     );
 
     // D10 recasing: per-syllable and all-caps.
-    assert!(fetch_sh("Cqh", false).iter().any(|c| c.1 == "Tsia̍h"));
-    assert!(fetch_sh("CQH", false).iter().any(|c| c.1 == "TSIA̍H"));
-    assert!(fetch_sh("Tjzn", false).iter().any(|c| c.1 == "Tâi-uân"));
-    assert!(fetch_sh("TjZn", false).iter().any(|c| c.1 == "Tâi-Uân"));
-    assert!(fetch_sh("TjZn", true).iter().any(|c| c.1 == "Tâi-Oân"));
+    assert!(fetch_sh("Czh", false).iter().any(|c| c.1 == "Tsia̍h"));
+    assert!(fetch_sh("CZH", false).iter().any(|c| c.1 == "TSIA̍H"));
+    assert!(fetch_sh("Tdxn", false).iter().any(|c| c.1 == "Tâi-uân"));
+    assert!(fetch_sh("TdXn", false).iter().any(|c| c.1 == "Tâi-Uân"));
+    assert!(fetch_sh("TdXn", true).iter().any(|c| c.1 == "Tâi-Oân"));
 }
 
 #[test]
@@ -163,19 +163,19 @@ fn d7a_raw_preedit_vs_d7b_design_x_commit_raw_and_punctuation() {
     let poj_cfg = sh_config(true);
 
     for (raw, cfg, expected_commit) in [
-        ("xik5", &tl_cfg, "phîk"),
-        ("xik5", &poj_cfg, "phêk"),
-        ("tj5-xik5", &tl_cfg, "tâi-phîk"),
+        ("fik5", &tl_cfg, "phîk"),
+        ("fik5", &poj_cfg, "phêk"),
+        ("td5-fik5", &tl_cfg, "tâi-phîk"),
         ("str", &tl_cfg, "str"),
-        ("hoy", &tl_cfg, "honn"),
-        ("hoy4", &tl_cfg, "honnh"),
-        ("hoy8", &tl_cfg, "ho\u{030d}nnh"),
-        ("hoyh", &tl_cfg, "honnh"),
-        ("hoyh4", &tl_cfg, "honnh"),
-        ("hoyh8", &tl_cfg, "ho\u{030d}nnh"),
-        ("hzyhi", &poj_cfg, "hoa\u{207f}hi"),
-        ("sqyhb", &poj_cfg, "sia\u{207f}hoe"),
-        ("HzyHi", &tl_cfg, "HuannHi"),
+        ("hoj", &tl_cfg, "honn"),
+        ("hoj4", &tl_cfg, "honnh"),
+        ("hoj8", &tl_cfg, "ho\u{030d}nnh"),
+        ("hojh", &tl_cfg, "honnh"),
+        ("hojh4", &tl_cfg, "honnh"),
+        ("hojh8", &tl_cfg, "ho\u{030d}nnh"),
+        ("hxjhi", &poj_cfg, "hoa\u{207f}hi"),
+        ("szjhb", &poj_cfg, "sia\u{207f}hoe"),
+        ("HxjHi", &tl_cfg, "HuannHi"),
     ] {
         let mut engine = Engine::new();
         let start = engine.apply(Intent::Start { text: raw.into() }, cfg);
@@ -192,11 +192,11 @@ fn d7a_raw_preedit_vs_d7b_design_x_commit_raw_and_punctuation() {
     let mut engine = Engine::new();
     let start = engine.apply(
         Intent::Start {
-            text: "xik5".into(),
+            text: "fik5".into(),
         },
         &tl_cfg,
     );
-    assert_eq!(start.preedit.unwrap().display_text, "xik5");
+    assert_eq!(start.preedit.unwrap().display_text, "fik5");
     let finished = engine.apply(
         Intent::ConfirmCompositionThenInsert {
             candidate: None,
@@ -216,7 +216,7 @@ fn custom_and_learned_rows_surface_under_sokphah() {
     }
     let custom_cells = fetch_cells(
         &sh_config(false),
-        "tjgi",
+        "tdgi",
         Fetch {
             custom: vec![CustomEntry {
                 roman: "tâi-gí".into(),
@@ -227,12 +227,12 @@ fn custom_and_learned_rows_surface_under_sokphah() {
     );
     assert!(
         has_hanji(&custom_cells, "自訂台語"),
-        "custom entry should surface under sh tjgi; got {custom_cells:?}"
+        "custom entry should surface under sh tdgi; got {custom_cells:?}"
     );
 
     let learned_cells = fetch_cells(
         &sh_config(false),
-        "tjgi",
+        "tdgi",
         Fetch {
             learned: vec![LearnedEntry {
                 canonical_tl: "tâi-gí".into(),
@@ -243,11 +243,11 @@ fn custom_and_learned_rows_surface_under_sokphah() {
     );
     assert!(
         has_hanji(&learned_cells, "學過台語"),
-        "learned entry should surface under sh tjgi; got {learned_cells:?}"
+        "learned entry should surface under sh tdgi; got {learned_cells:?}"
     );
 
-    // D1 Option A: custom -nnh entries surface under both `y` and `yh` (toneless and toned).
-    for query in ["hoy", "hoyh", "hoy4", "hoyh4"] {
+    // D1 Option A: custom -nnh entries surface under both `j` and `jh` (toneless and toned).
+    for query in ["hoj", "hojh", "hoj4", "hojh4"] {
         let nnh_custom = fetch_cells(
             &sh_config(false),
             query,

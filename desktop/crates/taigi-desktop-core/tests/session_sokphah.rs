@@ -93,7 +93,7 @@ impl Drop for Fixture {
 fn sokphah_typing_oov_enter_and_mini_keyboard_press() {
     let mut fixture = Fixture::new();
 
-    for ch in ["x", "i", "k", "5"] {
+    for ch in ["f", "i", "k", "5"] {
         let reply = process_key(
             &fixture.runtime,
             TOKEN,
@@ -136,7 +136,7 @@ fn sokphah_poj_output_and_toggle_romanization_stays_in_sokphah() {
     settings.set_bool(&keys::IS_SOKPHAH_ENABLED, true);
     let mut fixture = Fixture::with_settings(settings);
 
-    for ch in ["x", "i", "k", "5"] {
+    for ch in ["f", "i", "k", "5"] {
         let reply = process_key(
             &fixture.runtime,
             TOKEN,
@@ -209,7 +209,7 @@ fn sokphah_punctuation_idle_and_mid_composition() {
     }
 
     // Mid-composition Shift+; (`:`) and `\` commit decoded OOV and append `：` / `、`.
-    for (text, key, expected_commit) in [("xik5", ":", "phîk："), ("xik5", "\\", "phîk、")] {
+    for (text, key, expected_commit) in [("fik5", ":", "phîk："), ("fik5", "\\", "phîk、")] {
         for ch in text.chars() {
             let s = ch.to_string();
             let reply = process_key(

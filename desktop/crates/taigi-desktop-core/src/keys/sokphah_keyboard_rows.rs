@@ -60,12 +60,12 @@ const ROW_0: [SokphahKeyCap; 10] = [
 ];
 
 const ROW_1: [SokphahKeyCap; 10] = [
-    cap('q', None, Some("ia"), None),
+    cap('q', None, Some("iu"), None),
     cap('w', Some("tsh"), Some("au"), None),
     cap('e', None, Some("e"), None),
     cap('r', None, Some("+r"), None),
     cap('t', Some("t"), None, Some("-t")),
-    cap('y', None, None, Some("-nn")),
+    cap('y', Some("ng"), None, Some("-ng")),
     cap('u', None, Some("u"), None),
     cap('i', None, Some("i"), None),
     cap('o', None, Some("o"), None),
@@ -75,18 +75,18 @@ const ROW_1: [SokphahKeyCap; 10] = [
 const ROW_2: [SokphahKeyCap; 9] = [
     cap('a', None, Some("a"), None),
     cap('s', Some("s"), None, None),
-    cap('d', Some("ng"), None, Some("-ng")),
-    cap('f', Some("kh"), Some("iu"), None),
+    cap('d', Some("kh"), Some("ai"), None),
+    cap('f', Some("ph"), Some("oo"), None),
     cap('g', Some("g"), Some("io"), None),
     cap('h', Some("h"), None, Some("-h")),
-    cap('j', Some("j"), Some("ai"), None),
+    cap('j', Some("j"), None, Some("-nn")),
     cap('k', Some("k"), None, Some("-k")),
     cap('l', Some("l"), None, None),
 ];
 
 const ROW_3: [SokphahKeyCap; 7] = [
-    cap('z', None, Some("ua"), None),
-    cap('x', Some("ph"), Some("oo"), None),
+    cap('z', None, Some("ia"), None),
+    cap('x', None, Some("ua"), None),
     cap('c', Some("ts"), None, None),
     cap('v', Some("th"), Some("ui"), None),
     cap('b', Some("b"), Some("ue"), None),
@@ -160,20 +160,41 @@ mod tests {
 
     #[test]
     fn representative_caps_match_locked_d5_table() {
+        assert_eq!(find_cap('Q').initial, None);
+        assert_eq!(find_cap('Q').vowel, Some("iu"));
         assert_eq!(find_cap('C').initial, Some("ts"));
         assert_eq!(find_cap('C').vowel, None);
         assert_eq!(find_cap('C').coda, None);
         assert_eq!(find_cap('W').initial, Some("tsh"));
         assert_eq!(find_cap('W').vowel, Some("au"));
-        assert_eq!(find_cap('D').initial, Some("ng"));
-        assert_eq!(find_cap('D').coda, Some("-ng"));
-        assert_eq!(find_cap('Y').coda, Some("-nn"));
-        assert_eq!(find_cap('R').vowel, Some("+r"));
-        assert_eq!(find_cap('F').initial, Some("kh"));
-        assert_eq!(find_cap('F').vowel, Some("iu"));
+        assert_eq!(find_cap('Y').initial, Some("ng"));
+        assert_eq!(find_cap('Y').coda, Some("-ng"));
         assert_eq!(find_cap('J').initial, Some("j"));
-        assert_eq!(find_cap('J').vowel, Some("ai"));
+        assert_eq!(find_cap('J').coda, Some("-nn"));
+        assert_eq!(find_cap('R').vowel, Some("+r"));
+        assert_eq!(find_cap('D').initial, Some("kh"));
+        assert_eq!(find_cap('D').vowel, Some("ai"));
+        assert_eq!(find_cap('F').initial, Some("ph"));
+        assert_eq!(find_cap('F').vowel, Some("oo"));
+        assert_eq!(find_cap('Z').initial, None);
+        assert_eq!(find_cap('Z').vowel, Some("ia"));
+        assert_eq!(find_cap('X').initial, None);
+        assert_eq!(find_cap('X').vowel, Some("ua"));
         assert_eq!(find_cap('-').vowel, Some("-"));
+    }
+
+    #[test]
+    fn plain_vowel_keys_populate_only_vowel_slot() {
+        for (label, expected) in [('A', "a"), ('E', "e"), ('I', "i"), ('O', "o"), ('U', "u")] {
+            let cap = find_cap(label);
+            assert_eq!(cap.initial, None, "cap {label} should have no initial");
+            assert_eq!(
+                cap.vowel,
+                Some(expected),
+                "cap {label} should have vowel {expected}"
+            );
+            assert_eq!(cap.coda, None, "cap {label} should have no coda");
+        }
     }
 
     #[test]
