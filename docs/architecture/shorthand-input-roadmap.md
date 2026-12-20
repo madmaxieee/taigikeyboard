@@ -2,7 +2,7 @@
 
 > **Type**: Design record + roadmap
 > **Keywords**: `shorthand`, `sok-phah`, `input mode`, `phonetics`, `syllabifier`, `boundary inference`, `keymap`
-> **Status**: Design / Spec nearly complete (D1–D6, D7a, D7c, D8–D11 locked; D7b open)
+> **Status**: Design complete (D1–D11 locked; ready for Phase 1 Engine + Web implementation)
 > **Related**: [`../phonetics/taigi-phonetics-reference.md`](../phonetics/taigi-phonetics-reference.md), [`../engine/syllabifier.md`](../engine/syllabifier.md), [`../engine/composing.md`](../engine/composing.md), [`behavioral-invariants.md`](behavioral-invariants.md)
 
 ---
@@ -180,6 +180,14 @@ oi     | 0+  | 0+  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |
 
 - **Choice**: Show raw shorthand letters in the inline preedit + Model B candidates in the strip/window (slot 0 = walker's best Hanji/romanization), reusing the existing TL/POJ Model B composing state machine with zero preedit flicker.
 
+### D7b — `Enter` / `Shift+Enter` & OOV valid syllables (Design X)
+
+- **Choice**: Adopt **Design X** (`Shift+Enter` = phonotactic decode to TL/POJ), mirroring TL/POJ `CommitLiteral` ("Output What You Are Typing").
+  - `Enter` / `Space` commits the highlighted candidate (slot 0 — walker's best Hanji / TL / POJ; falls back to phonotactic decode when no dictionary candidate exists).
+  - `Shift+Enter` decodes any phonotactically valid Sok-phah syllable (`TL_INITIALS × TL_FINALS`, exact 1-to-1 bijection, whether in `dictionary.csv` or OOV — e.g. `xik5` → `phîk`, `tj5-xik5` → `tâi-phîk`) into tone-marked TL/POJ (respecting D7c output script and D10 recasing), falling back to raw ASCII only on unparseable stretches.
+- **Trade-off**: English words that accidentally match valid Sok-phah syllables also decode (`code` → `tsonge`, `face` → `khatse`, `java` → `jatha`), so typing English relies on the Shift-tap English mode toggle.
+- **Alternative rejected**: Design Y (synthesizing a phonotactic OOV candidate in slot 0 / `Enter` while keeping `Shift+Enter` as raw ASCII).
+
 ### D7c — Output script
 
 - **Choice**: Frontend over the user's active output script — respects Candidate Display / Hanji-Roman swap settings and renders romanization in the user's preferred **TL or POJ**.
@@ -230,9 +238,7 @@ That leaves **18 keys that are never codas** (8 pure + 10 non-coda initials):
 
 ## Open Decisions
 
-- **D7b — `Enter` / `Shift+Enter` & OOV valid syllables**: Any phonotactically valid Sok-phah syllable (`TL_INITIALS × TL_FINALS`, 1-to-1 bijection, whether in `dictionary.csv` or OOV) should be typeable. Two designs remain open:
-  - **Design X (`Shift+Enter` = phonotactic decode to TL/POJ)**: Mirrors TL/POJ `CommitLiteral` ("Output What You Are Typing"); decodes valid phonotactic syllables (`xik5` → `phîk`, `tj5-xik5` → `tâi-phîk`) into tone-marked TL/POJ and falls back to raw ASCII on unparseable stretches. Trade-off: English words that accidentally match valid Sok-phah syllables also decode (`code` → `tsonge`, `face` → `khatse`, `java` → `jatha`), so English relies on the Shift-tap English mode toggle.
-  - **Design Y (OOV phonotactic decode in candidate slot 0 / `Enter`; `Shift+Enter` = raw ASCII)**: Synthesizes a phonotactic OOV candidate (`xik5` → `phîk`) so `Enter`/`Space` commits any valid OOV syllable (and §34 Show Typed Text First can prepend decoded TL/POJ when enabled), keeping `Shift+Enter` as a pure raw-ASCII escape hatch for English (`code` → `code`).
+None — all design decisions (**D1–D11**) are locked; ready for Phase 1 (Engine + Web dogfood).
 
 ---
 
