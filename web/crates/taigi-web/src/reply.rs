@@ -336,6 +336,7 @@ pub(crate) struct WirePage {
     /// The width the row's cells keep, 0 for none: a list that runs past one
     /// page keeps one width from page to page and list to list.
     min_width: u32,
+    lead_cell_is_unkeyed: bool,
 }
 
 /// How the page draws the list on screen: from `ExpandableListModel`, or one
@@ -354,6 +355,7 @@ pub(crate) fn wire_list(selection: &ListSelection) -> WireList {
                 start,
                 end,
                 min_width: selection.content_floor(),
+                lead_cell_is_unkeyed: selection.lead_cell_is_unkeyed(),
             })
         }
     }

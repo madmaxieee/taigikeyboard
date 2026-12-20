@@ -12,7 +12,7 @@ use taigi_desktop_core::session::{
     EngineState,
 };
 use taigi_desktop_core::settings::{
-    keys, InputMode, SettingsDocument, SettingsStore, StaticSettingsProvider,
+    keys, CandidateDisplayMode, InputMode, SettingsDocument, SettingsStore, StaticSettingsProvider,
 };
 
 const TOKEN: ContextToken = ContextToken(1);
@@ -187,4 +187,75 @@ fn sokphah_poj_output_and_toggle_romanization_stays_in_sokphah() {
         "Pe\u{030d}h-\u{014d}e-j\u{012b} · Sok-phah · Hanji–Romanization Pairing · Hanji"
     );
     end_session(&runtime, TOKEN, &mut state);
+}
+
+#[test]
+fn sokphah_punctuation_idle_and_mid_composition() {
+    // Default Hanji-first full-width punctuation: idle `;` -> `；`, `'` -> `、`.
+    let mut fixture = Fixture::new();
+    for (key, expected) in [(";", "；"), ("'", "、")] {
+        let reply = process_key(
+            &fixture.runtime,
+            TOKEN,
+            &mut fixture.state,
+            &KeyEventSnapshot::text(key, KeyModifiers::NONE),
+        );
+        assert!(reply.handled, "idle {key} writes full-width punctuation");
+        assert!(
+            reply.emits.contains(&Emit::Commit(expected.into())),
+            "idle {key}: expected Commit({expected}), got {:?}",
+            reply.emits
+        );
+    }
+
+    // Mid-composition Shift+; (`:`) and `\` commit decoded OOV and append `：` / `、`.
+    for (text, key, expected_commit) in [("xik5", ":", "phîk："), ("xik5", "\\", "phîk、")] {
+        for ch in text.chars() {
+            let s = ch.to_string();
+            let reply = process_key(
+                &fixture.runtime,
+                TOKEN,
+                &mut fixture.state,
+                &KeyEventSnapshot::text(&s, KeyModifiers::NONE),
+            );
+            assert!(reply.handled);
+        }
+        let snapshot = if key == ":" {
+            KeyEventSnapshot::chord(Some(":"), ";", KeyModifiers::SHIFT).with_key_code(0xBA)
+        } else {
+            KeyEventSnapshot::text(key, KeyModifiers::NONE)
+        };
+        let reply = process_key(&fixture.runtime, TOKEN, &mut fixture.state, &snapshot);
+        assert!(reply.handled);
+        assert!(
+            reply.emits.contains(&Emit::Commit(expected_commit.into())),
+            "mid-composition {key}: expected Commit({expected_commit}), got {:?}",
+            reply.emits
+        );
+        assert!(!is_composing(&fixture.runtime, TOKEN));
+    }
+    drop(fixture);
+
+    // Romanization Only (half-width punctuation): idle `;` and `'` pass through untouched.
+    let mut half_width = SettingsDocument::default();
+    half_width.set_bool(&keys::IS_SOKPHAH_ENABLED, true);
+    half_width.set_choice(
+        &keys::CANDIDATE_DISPLAY_MODE,
+        CandidateDisplayMode::RomanOnly,
+    );
+    let mut fixture = Fixture::with_settings(half_width);
+    for key in [";", "'"] {
+        let reply = process_key(
+            &fixture.runtime,
+            TOKEN,
+            &mut fixture.state,
+            &KeyEventSnapshot::text(key, KeyModifiers::NONE),
+        );
+        assert!(
+            !reply.handled,
+            "idle half-width {key} should pass through, got {:?}",
+            reply.emits
+        );
+        assert!(reply.emits.is_empty());
+    }
 }

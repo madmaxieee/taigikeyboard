@@ -87,6 +87,7 @@ export interface WirePage {
   start: number;
   end: number;
   minWidth: number;
+  leadCellIsUnkeyed: boolean;
 }
 
 export type WireEmit =

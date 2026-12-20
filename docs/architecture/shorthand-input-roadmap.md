@@ -15,7 +15,7 @@
   - Numeric tones (`1`–`9`), keeping tone digits disjoint from letter keys.
   - Continuous hyphenless syllable-boundary inference via the existing BFS syllabifier pattern (`engine/composing/src/syllabifier/tl.rs`, `syllables.fst`).
   - Explicit `-` acts as a syllable barrier (matching [`behavioral-invariants.md`](behavioral-invariants.md) §52).
-  - Abbreviations are disabled in this mode for simplicity.
+  - Abbreviations are disabled in Phase 1 (deferred — see [§ Deferred — Whole-Buffer Abbreviations (`sh-abbrev:`)](#deferred--whole-buffer-abbreviations-sh-abbrev)).
 
 ---
 
@@ -221,7 +221,9 @@ oi     | 0+  | 0+  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |
 
 ### D11 — Candidate-window interaction (Option 1)
 
-- **Desktop & Web**: Passive live candidate window while typing (`a`–`z`, `1`–`9`, `-` always type; no slot-key interception while unfocused). **`Space`** or **`Enter`** commits slot 0 in 1 key. **`↓`** or **`Tab`** focuses the candidate window and arms **`1`–`9`** for direct slot picking (`Shift+1..9` flips Hanji↔Roman, arrows / PageUp / PageDown navigate, **`Esc`** unfocuses back to typing, 2nd `Esc` cancels). Mouse click always picks directly.
+- **Desktop & Web**: Passive live candidate window while typing (`a`–`z`, `1`–`9`, `-` always type). **`Space`** or **`Enter`** commits slot 0 in 1 key. While unfocused, bare **`;`** directly picks the 2nd keyed candidate (slot 1) and bare **`'`** directly picks the 3rd (slot 2) — drawn as `["", ";", "'", "", "", "", "", "", ""]` (shifting right by 1 when an unkeyed §34 literal leads); on shorter lists, pressing `;` or `'` is consumed as a safe no-op matching `BareKeys`. **`↓`** or **`Tab`** focuses the candidate window and arms **`1`–`9`** for direct slot picking (`Shift+1..9` flips Hanji↔Roman, arrows / PageUp / PageDown navigate, **`Esc`** unfocuses back to passive `;` / `'`, 2nd `Esc` cancels). Mouse click always picks directly.
+  - *Trade-off*: Across `dictionary.csv` toneless homophone groups, **`52.8%`** of frequency-weighted non-slot-1 picks sit in slot 2 (`34.6%`) or slot 3 (`18.2%`), while `;` / `；` occurs in only `0.3%` (`26 / 7,787`) of corpus sentences (`exampleSentences.js`).
+  - *Punctuation entry (matching Number Tone Mode `BareKeys`)*: When idle (after `Space`, `Enter`, or a slot pick) or when `Show Candidate Window` is off / 0 candidates, bare `;` (`；` / `;`) and bare `'` (`、` / `'`) type punctuation normally, with `swap_auto_space` attaching them without a stray space. Mid-composition `Shift+;` (`：` / `:`), `Shift+'` (`"`), and `\` (`、` under full-width Hanji-first) remain 1-key `CommitThenInsert`.
 - **Mobile**: Direct tap on smartbar / expanded candidate strip; reuses existing TL/POJ numeric-tone touch layouts for `1`–`9` and `-`.
 
 ### D12 — Orthogonal Sok-phah toggle (`sokphahEnabled`) alongside `Input Script`
@@ -340,3 +342,43 @@ Physical ANSI QWERTY ergonomics measured over all **15,523** running-text clause
   - On repeated-syllable words like `oo-oo`, a single `-` severs the word edge and forces 2 hyphens, whereas **1 tone digit** (`oo1`) keeps the word edge intact and restores the full clause in 1 keystroke.
   - The `--` khinsiann barrier resolves `uē|ah → bah` (肉) when omitted, but inserting `--` inside an anchoring compound like `uá--lâi` splits the compound and triggers `tshih|ua → tshi|hua` across all layouts (including `TL_BASELINE`).
   - *Note*: The 32-item E5 run preceded the final `c = ts, j/ai` layout lock; re-running E5 on the locked D5 layout is optional before engine implementation.
+
+---
+
+## Deferred — Whole-Buffer Abbreviations (`sh-abbrev:`)
+
+> **Status**: Deferred (not enabled in Phase 1). Experiment run on 2026-12-20; recorded here so future work does not re-measure from scratch.
+
+### Payoff & footprint
+
+Measured over **169,696** parsed rows (**144,129** multi-syllable rows → **15,751** distinct `sh-abbrev:` keys, **`0`** containing `r` or `y`) in `dictionary/output/dictionary.csv` and **7,787 sentences** (**15,485** multi-word clauses, **32,101** multi-syllable word tokens = **40.2%** of words) in `corpus/taigi-typing/exampleSentences.js`:
+
+- **Keystroke savings**: **−8.3%** of all corpus body keystrokes (top-1 only, 0 extra pick keys) → **−12.5%** (top-3, compounding with `;` / `'`) → **−35.6%** theoretical ceiling across all multi-syllable words.
+- **FST cost**: `+~1.2–1.5 MB` in `dictionary.fst` (`~144k` entries).
+- **Architectural boundary**: Must stay **whole-buffer Step 4c** (`engine/composing/src/continuous/assemble.rs`), never continuous lattice walker edges — allowing 1-key-per-syllable edges in the walker would collapse multi-word boundary inference.
+
+### 4-regime collision taxonomy (`sh-abbrev:` keys, 1 char per syllable)
+
+| Regime | Distinct keys | Weighted freq share | Buffer behavior | Examples |
+|---|---:|---:|---|---|
+| **`C4` Pure dead buffer** *(0 syllable parse, 0 `sh:` prefix)* | `9,314` (`59.1%`) | `48.6%` | `sh-abbrev:` is the only source → lands at slot 0 | `sm` `啥物`, `tc` `代誌`, `sc` `所在`, `cp` `食飯`, `mk` `物件`, `knj` `今仔日` |
+| **`C3` Partial-prefix only** *(0 full parse, matches `sh:<raw>*`)* | `1,282` (`8.1%`) | `16.3%` | Competes with Step 4b `PARTIAL_PREFIX` *(Edge case 1)* | `gn` `囝仔`, `qs` `也是`, `bs`/`es` `會使`, `fk` `看見` |
+| **`C1` Exact dict word** *(matches `sh:<raw>` 1- or 2+-syl word)* | `1,702` (`10.8%`) *(522 1-syl, 1,180 2+-syl)* | `29.7%` | `abbreviation` keeps full reading at slot 0; `;` picks abbrev | `tz` `大` vs `台灣`, `ww` `草` vs `親像`, `lf` `流` vs `來去`, `iv` `以為` vs `因為` |
+| **`C2` Multi-word walker only** *(≥2 valid syllables, no single dict word)* | `3,453` (`21.9%`) | `5.4%` | Multi-edge `walker_slot0` locks slot 0 *(Edge case 2)* | `kaj` `"共愛"` vs `今仔日`, `pbj` `"飛愛"` vs `白話字`, `ab` `"仔話"` vs `猶未`, `jw` `"愛後"` vs `而且` |
+
+### Five edge cases & required fixes before enabling
+
+1. **Mid-typing partial-prefix hijack (`P1` ranking fix)**:
+   - TL's `coverage_kind_rank(ABBREV) < PARTIAL_PREFIX` (`engine/ranking/src/sort_key.rs`) hijacks **`25.7%` (`2,385 / 9,291`)** of corpus intermediate prefix states where Step 4b already places the target word at slot 0 (`tjc` while typing `代誌 tjci` → `大日子`, `ann` → `暗貓貓`, `takk` → `大頷頸管`, `anc` → `案內狀`).
+   - Tying `PARTIAL_PREFIX` with `ABBREV` in `coverage_kind_rank` under Sok-phah so `walker_cost` / `score` / `frequency` decides (`P1`, `PARTIAL_PREFIX` winning ties) cuts hijacks **40×** to **`0.6%` (`59 / 9,291`)** — leaving desirable high-frequency abbreviations (`tzl` `台灣人`, `ac` `按怎`, `wl` `出來`, `wp` `厝邊`) — while preserving **`14.2%`** whole-word slot-0 accuracy (vs `14.5%` under `P0`, `11.8%` under `P2`).
+2. **`C2` learned-abbreviation graduation**:
+   - Keeping multi-edge `walker_slot0` ahead of unpicked `sh-abbrev:` gives **`0.00%` (`0 / 15,485`)** continuous clause Viterbi regressions (only `6 / 15,485` short clauses like `ài ū` = `ju` and `sī ē` = `sie` match an `sh-abbrev:` key).
+   - However, `picked_extension_outranks_sentence` (`engine/composing/src/continuous/assemble.rs`) currently checks only `COVERAGE_KIND_PARTIAL_PREFIX`; it must also admit `COVERAGE_KIND_ABBREV` so a single user pick on `kaj` → `今仔日` (`abbrev_count`) promotes it over `"共愛"`.
+3. **`3A` syllabic nasals & 2-key vowels**:
+   - Rule A (`sh_syl[0]`, strictly 1 char/syllable) vs Rule B (whole onset/vowel cluster: `mm`, `dd`, `qu`, `zi`, `<v>r`) differs on **`1,678 / 144,129` (`1.16%`)** multi-syllable rows (mostly `m̄-*` like `毋是` `ms` vs `mms`, `ǹg-*` `向望` `db` vs `ddb`, `iáu-*` `猶未` `qb` vs `qub`).
+   - Recommended: Rule A primary, optionally dual-emitting `mm` / `dd` Rule B aliases (`+~400` FST keys, `<0.1%`, mirroring D1's `-nnh` dual-emit). Reject buffers containing `r` or `y` upfront in `abbrev_query`.
+4. **Hyphenated disambiguation (`t-z`, `k-a-j`, `w-f`, `--fl`)**:
+   - Lifts whole-word slot-0 accuracy from **`14.2% → 22.4%`** with **`0.0%`** mid-typing hijacks because non-vowel chunks eliminate `FULL` and `walker_slot0`.
+   - Wire `InputMode::Sh` into `AbbrevQuery::admits_tl_reading` (`engine/lexicon/src/continuous/abbrev.rs`): `Unit` = 1 ASCII letter `∉ {'r', 'y'}`, multi-char `Cluster` accepted iff it is not a valid single Sok-phah syllable (rejecting phonetic hyphenated typing such as `si-k`).
+5. **D10 per-syllable recasing**:
+   - Step 4c currently runs whole-segment `recase_all` (`engine/composing/src/continuous/recase.rs`). For Sok-phah abbreviations under Rule A (1 letter per syllable), recase each output syllable from its corresponding raw letter index (`tZ` → `tâi-Uân`, `CP` → `TSIA̍H-PN̄G`).

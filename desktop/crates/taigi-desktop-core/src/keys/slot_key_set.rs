@@ -174,6 +174,30 @@ impl CandidateSlotKeySet {
             None => (slot + 1).to_string(),
         }
     }
+
+    /// Passive Sok-phah (D11) 1-key quick-pick for the 2nd (`;`, slot 1) and
+    /// 3rd (`'`, slot 2) keyed candidates while the window is unfocused. Bare
+    /// keys only: `Shift+;` (`:`), `Shift+'` (`"`), and host chords stay free.
+    pub(crate) fn sokphah_passive_slot_for_event(event: &KeyEventSnapshot) -> Option<usize> {
+        if !event.modifiers.is_empty() {
+            return None;
+        }
+        match event.unmodified_characters()? {
+            ";" => Some(1),
+            "'" => Some(2),
+            _ => None,
+        }
+    }
+
+    /// Label drawn beside `slot` in passive Sok-phah mode (D11): `";"` on slot
+    /// 1, `"'"` on slot 2, and `""` on every other slot.
+    pub(crate) fn sokphah_passive_label_for_slot(slot: usize) -> &'static str {
+        match slot {
+            1 => ";",
+            2 => "'",
+            _ => "",
+        }
+    }
 }
 
 #[cfg(test)]
@@ -376,5 +400,66 @@ mod tests {
         assert_eq!(set.slot_for_event(&num_lock_off), None);
         assert_eq!(set.slot_for_key(Some("3"), KeyModifiers::NONE), None);
         assert_eq!(set.label_for_slot(0), "1");
+    }
+
+    #[test]
+    fn sokphah_passive_quick_picks_match_semicolon_and_apostrophe_bare_only() {
+        assert_eq!(
+            CandidateSlotKeySet::sokphah_passive_slot_for_event(&KeyEventSnapshot::text(
+                ";",
+                KeyModifiers::NONE
+            )),
+            Some(1)
+        );
+        assert_eq!(
+            CandidateSlotKeySet::sokphah_passive_slot_for_event(&KeyEventSnapshot::text(
+                "'",
+                KeyModifiers::NONE
+            )),
+            Some(2)
+        );
+        let shifted_colon =
+            KeyEventSnapshot::chord(Some(":"), ";", KeyModifiers::SHIFT).with_key_code(0xBA);
+        assert_eq!(
+            CandidateSlotKeySet::sokphah_passive_slot_for_event(&shifted_colon),
+            None
+        );
+        let shifted_quote = KeyEventSnapshot::chord(Some("\""), "'", KeyModifiers::SHIFT);
+        assert_eq!(
+            CandidateSlotKeySet::sokphah_passive_slot_for_event(&shifted_quote),
+            None
+        );
+        assert_eq!(
+            CandidateSlotKeySet::sokphah_passive_slot_for_event(&KeyEventSnapshot::text(
+                ";",
+                KeyModifiers::CONTROL
+            )),
+            None
+        );
+        assert_eq!(
+            CandidateSlotKeySet::sokphah_passive_slot_for_event(&KeyEventSnapshot::text(
+                "'",
+                KeyModifiers::ALT
+            )),
+            None
+        );
+        assert_eq!(
+            CandidateSlotKeySet::sokphah_passive_slot_for_event(&KeyEventSnapshot::text(
+                "1",
+                KeyModifiers::NONE
+            )),
+            None
+        );
+        assert_eq!(
+            CandidateSlotKeySet::sokphah_passive_slot_for_event(&KeyEventSnapshot::text(
+                "a",
+                KeyModifiers::NONE
+            )),
+            None
+        );
+        let labels: Vec<&str> = (0..9)
+            .map(CandidateSlotKeySet::sokphah_passive_label_for_slot)
+            .collect();
+        assert_eq!(labels, ["", ";", "'", "", "", "", "", "", ""]);
     }
 }

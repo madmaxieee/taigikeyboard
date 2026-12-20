@@ -363,7 +363,9 @@ export class Panel {
       ...shown.map((cell, position) =>
         drawCell(cell, labels[position], position, {
           isCurrent: cursorVisible && start + position === cursor,
-          isLiteral: labels[position] === "",
+          isLiteral: page
+            ? page.leadCellIsUnkeyed && start + position === 0
+            : labels[position] === "",
         }),
       ),
     );

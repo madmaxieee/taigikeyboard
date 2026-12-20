@@ -43,6 +43,7 @@ test("enables sok-phah toggle, commits slot 0 via Enter/Space, and decodes OOV o
   await expect(panel(page)).toBeVisible();
   await expect(candidates(page).first()).toContainText("台灣");
   await expect(candidates(page).first().locator(".index")).toHaveText("");
+  await expect(candidates(page).nth(1).locator(".index")).toHaveText(";");
 
   await editor.press("Enter");
   await expectText(editor, "台灣");
@@ -121,6 +122,10 @@ test("D11 passive/focused candidate cycle: ArrowDown focuses, digit picks, Escap
 
   // Focus then double Escape cancels the composition.
   await editor.pressSequentially("tj5");
+  await expect(candidates(page).nth(0).locator(".index")).toHaveText("");
+  await expect(candidates(page).nth(1).locator(".index")).toHaveText(";");
+  await expect(candidates(page).nth(2).locator(".index")).toHaveText("'");
+  await expect(candidates(page).nth(3).locator(".index")).toHaveText("");
   await editor.press("ArrowDown");
   await expect(candidates(page).first().locator(".index")).toHaveText("1");
   await editor.press("Escape");
@@ -128,6 +133,24 @@ test("D11 passive/focused candidate cycle: ArrowDown focuses, digit picks, Escap
   await editor.press("Escape");
   await expect(panel(page)).toBeHidden();
   await expect(preedit(page)).toBeHidden();
+
+  // Passive `;` commits the 2nd candidate, `'` commits the 3rd, and idle `;` inserts `；`.
+  await editor.pressSequentially("tj5");
+  await expect(candidates(page).nth(1).locator(".index")).toHaveText(";");
+  const secondHanji =
+    (await candidates(page).nth(1).locator(".text").textContent()) ?? "";
+  await editor.press(";");
+  await expectText(editor, `${firstHanji}${secondHanji}`);
+
+  await editor.pressSequentially("tj5");
+  await expect(candidates(page).nth(2).locator(".index")).toHaveText("'");
+  const thirdHanji =
+    (await candidates(page).nth(2).locator(".text").textContent()) ?? "";
+  await editor.press("'");
+  await expectText(editor, `${firstHanji}${secondHanji}${thirdHanji}`);
+
+  await editor.press(";");
+  await expectText(editor, `${firstHanji}${secondHanji}${thirdHanji}；`);
 });
 
 test("toggles the sok-phah mini keyboard and clicks caps without losing editor focus", async ({

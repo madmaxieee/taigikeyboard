@@ -121,18 +121,16 @@ fn table_content(
     let cells = state.candidates.cells();
     let shift = state.selection.key_slot_shift();
     let page_size = slot_key_set.page_size();
-    let labels = if settings.is_typing_sokphah() && !state.is_candidate_list_focused {
-        // Passive Sok-phah (D11 Option 1): keep `cursor_visible: true` (false
-        // marks the Telex guide in shells) and hide slot labels until focused.
-        Vec::new()
-    } else {
-        (0..page_size)
-            .map(|position| match position.checked_sub(shift) {
-                Some(slot) => slot_key_set.label_for_slot(slot),
-                None => String::new(),
-            })
-            .collect()
-    };
+    let is_passive_sokphah = settings.is_typing_sokphah() && !state.is_candidate_list_focused;
+    let labels = (0..page_size)
+        .map(|position| match position.checked_sub(shift) {
+            Some(slot) if is_passive_sokphah => {
+                CandidateSlotKeySet::sokphah_passive_label_for_slot(slot).to_owned()
+            }
+            Some(slot) => slot_key_set.label_for_slot(slot),
+            None => String::new(),
+        })
+        .collect();
     LookupTableContent {
         cells,
         labels,
@@ -462,18 +460,30 @@ mod tests {
     }
 
     #[test]
-    fn sokphah_table_hides_slot_labels_while_passive_and_keeps_cursor_visible() {
+    fn sokphah_table_labels_passive_quick_picks_and_focused_digits() {
         let mut settings = SettingsDocument::default();
         settings.set_bool(&keys::IS_SOKPHAH_ENABLED, true);
         let mut state = EngineState::default();
         let passive = table_content(&state, &settings, CandidateSlotKeySet::Digits);
-        assert!(passive.labels.is_empty());
+        assert_eq!(passive.labels, ["", ";", "'", "", "", "", "", "", ""]);
         assert!(passive.cursor_visible);
 
+        state.selection = ListSelection::new(5);
+        state.selection.set_unkeyed_lead(true);
+        let passive_shifted = table_content(&state, &settings, CandidateSlotKeySet::Digits);
+        assert_eq!(
+            passive_shifted.labels,
+            ["", "", ";", "'", "", "", "", "", ""]
+        );
+        assert!(passive_shifted.cursor_visible);
+
+        state.selection = ListSelection::new(0);
         state.is_candidate_list_focused = true;
         let focused = table_content(&state, &settings, CandidateSlotKeySet::Digits);
-        assert_eq!(focused.labels.len(), PAGE_SIZE);
-        assert_eq!(focused.labels[0], "1");
+        assert_eq!(
+            focused.labels,
+            ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
+        );
         assert!(focused.cursor_visible);
     }
 }
