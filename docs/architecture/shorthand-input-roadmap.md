@@ -2,7 +2,7 @@
 
 > **Type**: Design record + roadmap
 > **Keywords**: `shorthand`, `sok-phah`, `input mode`, `phonetics`, `syllabifier`, `boundary inference`, `keymap`
-> **Status**: Design complete (D1–D11 locked; ready for Phase 1 Engine + Web implementation)
+> **Status**: Design complete (D1–D12 locked; Phase 1 Engine + Web dogfood implemented)
 > **Related**: [`../phonetics/taigi-phonetics-reference.md`](../phonetics/taigi-phonetics-reference.md), [`../engine/syllabifier.md`](../engine/syllabifier.md), [`../engine/composing.md`](../engine/composing.md), [`behavioral-invariants.md`](behavioral-invariants.md)
 
 ---
@@ -200,7 +200,7 @@ oi     | 0+  | 0+  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |
 
 ### D7c — Output script
 
-- **Choice**: Frontend over the user's active output script — respects Candidate Display / Hanji-Roman swap settings and renders romanization in the user's preferred **TL or POJ**.
+- **Choice**: Frontend over the user's active output script — respects `Input Script` (**Tâi-lô** or **Pe̍h-ōe-jī**), Candidate Display, and Hanji-Roman swap settings; renders romanization, predictions, `Shift+Enter` phonotactic decodes, and custom-dictionary displays in the selected **TL or POJ** script. See **D12** for the orthogonal toggle model.
 
 ### D8 — FST / lookup architecture (Option A)
 
@@ -223,6 +223,18 @@ oi     | 0+  | 0+  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |
 
 - **Desktop & Web**: Passive live candidate window while typing (`a`–`z`, `1`–`9`, `-` always type; no slot-key interception while unfocused). **`Space`** or **`Enter`** commits slot 0 in 1 key. **`↓`** or **`Tab`** focuses the candidate window and arms **`1`–`9`** for direct slot picking (`Shift+1..9` flips Hanji↔Roman, arrows / PageUp / PageDown navigate, **`Esc`** unfocuses back to typing, 2nd `Esc` cancels). Mouse click always picks directly.
 - **Mobile**: Direct tap on smartbar / expanded candidate strip; reuses existing TL/POJ numeric-tone touch layouts for `1`–`9` and `-`.
+
+### D12 — Orthogonal Sok-phah toggle (`sokphahEnabled`) alongside `Input Script`
+
+- **Choice**: Model Sok-phah as a boolean toggle (`sokphahEnabled`, default `false`) orthogonal to `Input Script` (`Tâi-lô` / `Pe̍h-ōe-jī` / `Phonetic Symbols`), rather than a 4th `Input Script` option.
+- **Behavior & interactions**:
+  - `Input Script` (`Tâi-lô` | `Pe̍h-ōe-jī`) directly controls romanization output (candidates, predictions, `Shift+Enter` phonotactic decode, custom-dictionary display, and mode indicator). **`ToggleRomanization`** (`Ctrl+Alt+C`) flips TL ↔ POJ while staying in Sok-phah.
+  - Pure POJ (`Output Script = Romanization` or `Candidate Display = Romanization Only`) and Hanji+POJ mixed (`Candidate Display = Hanji with Romanization` or `Romanized Words as Candidates`) use the exact same controls as full-spelling TL/POJ.
+  - Under `Phonetic Symbols` (`tps`), the Sok-phah toggle greys out while preserving its stored boolean (`is_typing_sokphah = !is_typing_tps && sokphahEnabled`). While Sok-phah is active, `Tone Keys`, `Type ts / ch with c`, `Type - with f`, `Keyboard Layout` (QWERTY-fixed), and the Telex guide grey out.
+  - `lastRomanizationMode` stays solely TPS's return-romanization memory; no redundant `Romanization` dropdown appears in General.
+  - Mode labels append `· Sok-phah` (`· 速拍`) to the active romanization label (e.g. `Tâi-lô · Sok-phah`, `Pe̍h-ōe-jī · Sok-phah`).
+  - Engine wire contract (`AppConfig.input_mode = "sh"`, `AppConfig.prefer_poj_output`) is unchanged; `taigi-desktop-core` derives both from `(inputMode, sokphahEnabled)`.
+- **Alternative rejected**: Adding `Sok-phah` as a 4th `Input Script` item and repurposing `lastRomanizationMode` as an extra General `Romanization` dropdown. Rejected because it conflates *target romanization system* (TL vs POJ) with *keystroke frontend* (full spelling vs shorthand), overloads TPS's return memory, and makes `ToggleRomanization` exit Sok-phah instead of flipping TL ↔ POJ output.
 
 ---
 
@@ -248,7 +260,7 @@ That leaves **18 keys that are never codas** (8 pure + 10 non-coda initials):
 
 ## Open Decisions
 
-None — all design decisions (**D1–D11**) are locked; ready for Phase 1 (Engine + Web dogfood).
+None — all design decisions (**D1–D12**) are locked; Phase 1 (Engine + Web dogfood) uses Option A (`-nnh = yh / y`) and the orthogonal `sokphahEnabled` toggle.
 
 ---
 
