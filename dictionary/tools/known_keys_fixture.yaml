@@ -45,3 +45,11 @@ tl:hoo7: 100
 # ── Hanzi reverse-lookup sanity (unaffected by POJ bug, smoke only) ──
 hanzi:子: 50
 hanzi:山: 100
+
+# ── Sok-phah (sh:) shorthand keys ──
+sh:ci2: 100
+sh:tj5gi2: 1
+sh:tjgi: 1
+sh:cqh8: 1
+sh:mm7: 1
+sh:dd5: 1

@@ -47,7 +47,7 @@ use std::path::Path;
 
 use phonetics::{
     canonicalize_poj_syllable, canonicalize_syllable, canonicalize_tps_syllable,
-    nasal_oo_alias_spelling,
+    encode_tl_syllable, nasal_oo_alias_spelling,
 };
 
 const INVALID_SAMPLE_LIMIT: usize = 10;
@@ -108,9 +108,12 @@ pub(crate) fn run_build(
     let mut keys: Vec<String> = Vec::new();
     let mut invalid_samples: Vec<String> = Vec::new();
 
-    let tl_counts = ingest_family(Family::Tl, tl_input_path, &mut keys, &mut invalid_samples)?;
-    let poj_counts = ingest_family(Family::Poj, poj_input_path, &mut keys, &mut invalid_samples)?;
-    let tps_counts = ingest_family(Family::Tps, tps_input_path, &mut keys, &mut invalid_samples)?;
+    let (tl_counts, sh_valid_syllables) =
+        ingest_family(Family::Tl, tl_input_path, &mut keys, &mut invalid_samples)?;
+    let (poj_counts, _) =
+        ingest_family(Family::Poj, poj_input_path, &mut keys, &mut invalid_samples)?;
+    let (tps_counts, _) =
+        ingest_family(Family::Tps, tps_input_path, &mut keys, &mut invalid_samples)?;
 
     // Per-family non-empty + valid > 0 gates (Codex pre-impl B-1 SHOULD/BLOCK,
     // extended to TPS in C-0): aggregate gates allowed a regressed POJ
@@ -134,6 +137,12 @@ pub(crate) fn run_build(
                 c.syllables_extracted,
             ));
         }
+    }
+    if sh_valid_syllables == 0 {
+        return Err(
+            "sh: zero valid Sok-phah syllables derived from TL input — check shorthand encoder"
+                .to_string(),
+        );
     }
 
     let syllables_extracted = tl_counts.syllables_extracted
@@ -191,16 +200,18 @@ struct FamilyCounts {
 }
 
 /// Read one family's input file, accumulate prefixed keys into `keys`,
-/// and return the family's per-stream counters.
+/// and return the family's per-stream counters plus Sok-phah valid count
+/// (non-zero for `Family::Tl` only).
 fn ingest_family(
     family: Family,
     input_path: &str,
     keys: &mut Vec<String>,
     invalid_samples: &mut Vec<String>,
-) -> Result<FamilyCounts, String> {
+) -> Result<(FamilyCounts, usize), String> {
     let file = File::open(Path::new(input_path))
         .map_err(|e| format!("open {} input `{}`: {}", family.prefix(), input_path, e))?;
     let mut counts = FamilyCounts::default();
+    let mut sh_valid_syllables = 0usize;
     for line_res in BufReader::new(file).lines() {
         let line = line_res
             .map_err(|e| format!("read {} input `{}`: {}", family.prefix(), input_path, e))?;
@@ -246,6 +257,16 @@ fn ingest_family(
                             keys.push(format!("{}{}", prefix, toneless));
                         }
                     }
+                    // Emit Sok-phah (`sh:`) keys alongside `tl:` (D6a: strict o/oo, no oonn alias).
+                    if matches!(family, Family::Tl) {
+                        if let Some(sh_toneless) = encode_tl_syllable(&canonical_toneless, "") {
+                            sh_valid_syllables += 1;
+                            keys.push(format!("sh:{sh_toneless}"));
+                            if !tone.is_empty() {
+                                keys.push(format!("sh:{sh_toneless}{tone}"));
+                            }
+                        }
+                    }
                 }
                 None => {
                     if invalid_samples.len() < INVALID_SAMPLE_LIMIT {
@@ -255,7 +276,7 @@ fn ingest_family(
             }
         }
     }
-    Ok(counts)
+    Ok((counts, sh_valid_syllables))
 }
 
 /// Read one family's lines from `stdin` (legacy/test convenience). The
@@ -591,12 +612,14 @@ mod tests {
         assert_eq!(stats.tl_lines_in, 1);
         assert_eq!(stats.poj_lines_in, 1);
         assert_eq!(stats.tps_lines_in, 1);
-        // tl: 2 keys (tai, tai5), poj: 2 (chit, chit8), tps: 2 (toneless, +tone) → 6 distinct.
-        assert_eq!(stats.distinct_keys_out, 6);
+        // tl: 2 keys (tai, tai5), sh: 2 (tj, tj5), poj: 2 (chit, chit8), tps: 2 (toneless, +tone) → 8 distinct.
+        assert_eq!(stats.distinct_keys_out, 8);
         let bytes = std::fs::read(&out).expect("read out");
         let set = fst::Set::new(bytes).expect("parse fst");
         assert!(set.contains(b"tl:tai"));
         assert!(set.contains(b"tl:tai5"));
+        assert!(set.contains(b"sh:tj"));
+        assert!(set.contains(b"sh:tj5"));
         assert!(set.contains(b"poj:chit"));
         assert!(set.contains(b"poj:chit8"));
         assert!(set.contains("tps:\u{3110}\u{3127}".as_bytes()));
