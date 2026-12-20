@@ -61,7 +61,9 @@ pub fn derive_custom_search_keys(roman: &str) -> Vec<CustomSearchKey> {
     let mut keys = Vec::new();
     push_latin_family(&mut keys, KeyFamily::Tl, &tl);
     push_latin_family(&mut keys, KeyFamily::Poj, &poj);
-    push_tps_family(&mut keys, &without_number_tokens(&tl));
+    let no_numbers = without_number_tokens(&tl);
+    push_tps_family(&mut keys, &no_numbers);
+    push_sh_family(&mut keys, &no_numbers);
     dedup_nonempty(keys)
 }
 
@@ -127,7 +129,7 @@ pub fn custom_display_roman(roman: &str, mode: InputMode, or_maps_to_er: bool) -
     match mode {
         InputMode::English => roman.to_owned(),
         InputMode::Tps if is_bopomofo => roman.to_owned(),
-        InputMode::Tl => reading(),
+        InputMode::Tl | InputMode::Sh => reading(),
         InputMode::Poj => tl_display_to_poj_display(&reading()),
         InputMode::Tps => {
             if tl_syllable_tokens(roman).any(is_number_token) {
@@ -168,6 +170,7 @@ pub fn derive_custom_query_key(input: &str, input_mode: &str) -> Option<CustomSe
     } else {
         match parse_input_mode(input_mode) {
             InputMode::Poj => KeyFamily::Poj,
+            InputMode::Sh => KeyFamily::Sh,
             InputMode::Tl | InputMode::Tps | InputMode::English => KeyFamily::Tl,
         }
     };
@@ -179,6 +182,15 @@ pub fn derive_custom_query_key(input: &str, input_mode: &str) -> Option<CustomSe
         let tone_aware = input.chars().any(is_tps_tone_mark);
         let form = if tone_aware { FORM_NUM } else { FORM_NOTONE };
         (form, strip_tps_input(input, tone_aware))
+    } else if family == KeyFamily::Sh {
+        let tone_aware = input.chars().any(|c| c.is_ascii_digit());
+        let form = if tone_aware { FORM_NUM } else { FORM_NOTONE };
+        let key: String = input
+            .chars()
+            .filter(|c| *c != '-' && !c.is_whitespace())
+            .map(|c| c.to_ascii_lowercase())
+            .collect();
+        (form, key)
     } else {
         let tone_aware = input.chars().any(|c| c.is_ascii_digit());
         if tone_aware {
@@ -209,6 +221,13 @@ pub fn toneless_edge_key(body: &str, mode: InputMode) -> CustomSearchKey {
     let (family, key) = match mode {
         InputMode::Tps => (KeyFamily::Tps, body.to_owned()),
         InputMode::Poj => (KeyFamily::Poj, derive_notone(body)),
+        InputMode::Sh => (
+            KeyFamily::Sh,
+            body.chars()
+                .filter(|c| !c.is_ascii_digit())
+                .map(|c| c.to_ascii_lowercase())
+                .collect(),
+        ),
         InputMode::Tl | InputMode::English => (KeyFamily::Tl, derive_notone(body)),
     };
     CustomSearchKey {
@@ -253,6 +272,16 @@ fn push_tps_family(keys: &mut Vec<CustomSearchKey>, tl: &str) {
         FORM_ABBREV,
         tps_notone_or_variant(&abbrev),
     );
+}
+
+fn push_sh_family(keys: &mut Vec<CustomSearchKey>, tl: &str) {
+    // Sok-phah has no abbreviation keys (spec § Scope).
+    if let Some((sh_num, _)) = crate::shorthand::sh_num_syllable_ends_from_tl(tl) {
+        push_key(keys, KeyFamily::Sh, FORM_NUM, sh_num);
+    }
+    if let Some(sh_notone) = crate::shorthand::sh_notone_from_tl(tl) {
+        push_key(keys, KeyFamily::Sh, FORM_NOTONE, sh_notone);
+    }
 }
 
 fn push_key(keys: &mut Vec<CustomSearchKey>, family: KeyFamily, form: &'static str, key: String) {

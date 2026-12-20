@@ -128,6 +128,7 @@ pub fn typed_syllable_walk(
     let (face, ends) = match mode {
         InputMode::Poj => poj_num_syllable_ends_from_tl(reading),
         InputMode::Tl => tl_num_syllable_ends_from_tl(reading),
+        InputMode::Sh => crate::shorthand::sh_num_syllable_ends_from_tl(reading)?,
         InputMode::Tps | InputMode::English => return None,
     };
     let mut syllable_ends: Vec<usize> = Vec::with_capacity(ends.len());
@@ -142,7 +143,12 @@ pub fn typed_syllable_walk(
             return None;
         }
         let face_tone = syllable[letters.len()..].chars().next();
-        let alias = nasal_oo_alias_spelling(letters);
+        // D6a: Sok-phah keeps `o`/`oo` strict — no `oonn` alias.
+        let alias = if mode == InputMode::Sh {
+            None
+        } else {
+            nasal_oo_alias_spelling(letters)
+        };
         let rest = &typed[cursor..];
         let consumed = if starts_with_ignore_ascii_case(rest, letters) {
             letters.len()
