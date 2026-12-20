@@ -1,8 +1,8 @@
-# Shorthand Input Mode
+# Shorthand Input Mode — 速拍 (Sok-phah)
 
 > **Type**: Design record + roadmap
-> **Keywords**: `shorthand`, `input mode`, `phonetics`, `syllabifier`, `boundary inference`, `keymap`
-> **Status**: Design / E1–E5 complete (D1–D5, D6a locked; D6b, D7 open)
+> **Keywords**: `shorthand`, `sok-phah`, `input mode`, `phonetics`, `syllabifier`, `boundary inference`, `keymap`
+> **Status**: Design / Spec nearly complete (D1–D6, D7a, D7c, D8–D11 locked; D7b open)
 > **Related**: [`../phonetics/taigi-phonetics-reference.md`](../phonetics/taigi-phonetics-reference.md), [`../engine/syllabifier.md`](../engine/syllabifier.md), [`../engine/composing.md`](../engine/composing.md), [`behavioral-invariants.md`](behavioral-invariants.md)
 
 ---
@@ -172,6 +172,40 @@ oi     | 0+  | 0+  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |
 - **Choice**: Keep `o` and `oo` strict (do **not** alias `oo` before `-m, -ng, -p, -k, -nn, -nnh`).
 - **Why**: E2 showed aliasing adds **36 alias-vs-canonical word collisions** (e.g. `國恩 kok-un` vs `孤軍 koo-kun`, `博愛 phok-ài` vs `舖蓋 phoo-kài`) and **6 everyday clause Viterbi regressions** (`kòo-ke` mis-split as `kvk|e`).
 
+### D6b — `--` khinsiann neutral tone
+
+- **Choice**: Follow existing TL/POJ [`behavioral-invariants.md`](behavioral-invariants.md) §52 and §55 behavior verbatim (`-` = plain syllable boundary, `--` = khinsiann boundary; no Sok-phah-specific divergence).
+
+### D7a — Inline preedit
+
+- **Choice**: Show raw shorthand letters in the inline preedit + Model B candidates in the strip/window (slot 0 = walker's best Hanji/romanization), reusing the existing TL/POJ Model B composing state machine with zero preedit flicker.
+
+### D7c — Output script
+
+- **Choice**: Frontend over the user's active output script — respects Candidate Display / Hanji-Roman swap settings and renders romanization in the user's preferred **TL or POJ**.
+
+### D8 — FST / lookup architecture (Option A)
+
+- **Choice**: Add a new `sh:` key family (`sh:<sh_num>` + `sh:<sh_notone>`, no `-abbrev:`, no `oonn` alias) directly to `dictionary.fst` (~338k entries, +~2.7 MB on top of the current 15.0 MB; mmap'd read-only on native platforms) and `syllables.fst` (+~4 KB).
+- **Why**:
+  - Single-syllable D5 encoding is a verified **1-to-1 bijection** (1,177/1,177 toneless, 3,790/3,790 toned, 0 collisions).
+  - Reuses `PrefixIndex`, the BFS syllabifier (`engine/composing/src/syllabifier/tl.rs`), §52/§55 barriers, walker, and `typed_syllable_walk` directly; custom dictionary and learned phrases encode on the fly via a shared Rust `phonetics::shorthand` module.
+  - Option B (runtime shorthand→TL expansion over `tl:`) was rejected because partial-prefix scans suffer heavy false-positive inflation (`tl:t*` matches 50,350 vs 16,843 real `sh:t*` = 3.0×; `tl:i*` 2.4×; `tl:a*` 1.35×) plus 2-way fan-out on Dual `I+V` keys (`b, f, g, j, v, w, x`).
+
+### D9 — Mode name & rollout order
+
+- **Choice**: Named **速拍 (Sok-phah)**.
+- **Rollout order**: **Engine + Web dogfood first** → **Desktop** (`taigi-desktop-core`: macOS, Windows, Linux, ChromeOS, browser extension) → **Mobile** (iOS, Android).
+
+### D10 — Capitalization
+
+- **Choice**: Per-syllable recasing (`Cqh` → `Tsia̍h`, `CQH` → `TSIA̍H`, `Tjzn` → `Tâi-uân`), because Sok-phah keys map 1→many letters (`c` → `ts`, `q` → `ia`).
+
+### D11 — Candidate-window interaction (Option 1)
+
+- **Desktop & Web**: Passive live candidate window while typing (`a`–`z`, `1`–`9`, `-` always type; no slot-key interception while unfocused). **`Space`** or **`Enter`** commits slot 0 in 1 key. **`↓`** or **`Tab`** focuses the candidate window and arms **`1`–`9`** for direct slot picking (`Shift+1..9` flips Hanji↔Roman, arrows / PageUp / PageDown navigate, **`Esc`** unfocuses back to typing, 2nd `Esc` cancels). Mouse click always picks directly.
+- **Mobile**: Direct tap on smartbar / expanded candidate strip; reuses existing TL/POJ numeric-tone touch layouts for `1`–`9` and `-`.
+
 ---
 
 ## 26-Key Slot-Partition Versions
@@ -196,8 +230,9 @@ That leaves **18 keys that are never codas** (8 pure + 10 non-coda initials):
 
 ## Open Decisions
 
-- **D6b — `--` khinsiann neutral tone handling**: Whether `--` remains the neutral-tone marker in this mode.
-- **D7 — Preedit display & commit UX**: Whether preedit displays raw shorthand letters, expanded TL/POJ, or live Hanji conversion, and which engine/platform surfaces expose the mode.
+- **D7b — `Enter` / `Shift+Enter` & OOV valid syllables**: Any phonotactically valid Sok-phah syllable (`TL_INITIALS × TL_FINALS`, 1-to-1 bijection, whether in `dictionary.csv` or OOV) should be typeable. Two designs remain open:
+  - **Design X (`Shift+Enter` = phonotactic decode to TL/POJ)**: Mirrors TL/POJ `CommitLiteral` ("Output What You Are Typing"); decodes valid phonotactic syllables (`xik5` → `phîk`, `tj5-xik5` → `tâi-phîk`) into tone-marked TL/POJ and falls back to raw ASCII on unparseable stretches. Trade-off: English words that accidentally match valid Sok-phah syllables also decode (`code` → `tsonge`, `face` → `khatse`, `java` → `jatha`), so English relies on the Shift-tap English mode toggle.
+  - **Design Y (OOV phonotactic decode in candidate slot 0 / `Enter`; `Shift+Enter` = raw ASCII)**: Synthesizes a phonotactic OOV candidate (`xik5` → `phîk`) so `Enter`/`Space` commits any valid OOV syllable (and §34 Show Typed Text First can prepend decoded TL/POJ when enabled), keeping `Shift+Enter` as a pure raw-ASCII escape hatch for English (`code` → `code`).
 
 ---
 
