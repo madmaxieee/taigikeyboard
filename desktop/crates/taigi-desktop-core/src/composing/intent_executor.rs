@@ -10,8 +10,8 @@ use super::{
 };
 use crate::engine;
 use crate::keys::{
-    tps_keyboard_cap_of, CandidateNavigation, ComposingKeyBindings, ComposingKeyIntent,
-    ComposingState, KeyEventSnapshot, TpsKeyCapIndex,
+    sokphah_keyboard_cap_of, tps_keyboard_cap_of, CandidateNavigation, ComposingKeyBindings,
+    ComposingKeyIntent, ComposingState, KeyEventSnapshot, TpsKeyCapIndex,
 };
 use crate::platform::DesktopPlatform;
 use crate::policies;
@@ -78,6 +78,16 @@ pub trait IntentSurface: ComposingEffectExecutor {
     /// the same key; the separator Space, which has no cap, does not.
     /// Desktop TPS roadmap D6.
     fn tps_keyboard_cap_typed(&mut self, cap: TpsKeyCapIndex);
+
+    /// Focuses the passive Sok-phah candidate list (D11 Option 1) and
+    /// optionally navigates immediately.
+    fn focus_candidates(&mut self, _direction: Option<CandidateNavigation>) {}
+
+    /// Returns a focused Sok-phah candidate list to passive typing mode.
+    fn unfocus_candidates(&mut self) {}
+
+    /// A Sok-phah key was accepted: the on-screen mini keyboard flashes its cap.
+    fn sokphah_keyboard_cap_typed(&mut self, _cap: TpsKeyCapIndex) {}
 }
 
 /// Runs `intent` for the key `snapshot`. Answers whether the key was
@@ -97,6 +107,15 @@ pub fn perform_intent(
     commit_composition_left_by_mode_change(settings, manager, list, surface);
     match intent {
         ComposingKeyIntent::Input(text) => {
+            if is_sokphah(settings) {
+                surface.unfocus_candidates();
+                let mut chars = text.chars();
+                if let (Some(ch), None) = (chars.next(), chars.next()) {
+                    if let Some(cap) = sokphah_keyboard_cap_of(ch) {
+                        surface.sokphah_keyboard_cap_typed(cap);
+                    }
+                }
+            }
             manager.append(text, surface);
             refresh(settings, manager, list, surface);
             true
@@ -140,6 +159,9 @@ pub fn perform_intent(
             true
         }
         ComposingKeyIntent::DeleteBackward => {
+            if is_sokphah(settings) {
+                surface.unfocus_candidates();
+            }
             manager.delete_backward(surface);
             if is_tps(settings) {
                 close_open_list(list, surface);
@@ -256,6 +278,14 @@ pub fn perform_intent(
             surface.navigate(*direction);
             true
         }
+        ComposingKeyIntent::FocusCandidates(direction) => {
+            surface.focus_candidates(*direction);
+            true
+        }
+        ComposingKeyIntent::UnfocusCandidates => {
+            surface.unfocus_candidates();
+            true
+        }
         ComposingKeyIntent::OpenCandidates => {
             // An empty fetch leaves the composition up and the window shut.
             refresh(settings, manager, list, surface);
@@ -270,6 +300,9 @@ pub fn perform_intent(
             // highlight and the page still describe it. Under TPS the window
             // goes: it is opened for the word before the caret, and the
             // caret left it.
+            if is_sokphah(settings) {
+                surface.unfocus_candidates();
+            }
             manager.move_caret(*direction, surface);
             if is_tps(settings) {
                 close_open_list(list, surface);
@@ -506,6 +539,10 @@ fn is_tps(settings: &SettingsDocument) -> bool {
     settings.choice(&keys::INPUT_MODE) == InputMode::Tps
 }
 
+fn is_sokphah(settings: &SettingsDocument) -> bool {
+    settings.choice(&keys::INPUT_MODE) == InputMode::SokPhah
+}
+
 /// Commits the candidate behind cell `cell`, in the cell's own script or
 /// (`flip`) the other one; the engine resolves what that script writes and
 /// whether it earns the auto space. No cell (no list, an index past it)
@@ -537,9 +574,15 @@ fn commit_candidate(
             );
         }
         CandidateCommitOutcome::Nailed { refetch: false } => close_list(list, surface),
-        CandidateCommitOutcome::Nailed { refetch: true }
-        | CandidateCommitOutcome::Ignored
-        | CandidateCommitOutcome::Unavailable => refresh(settings, manager, list, surface),
+        CandidateCommitOutcome::Nailed { refetch: true } => {
+            if is_sokphah(settings) {
+                surface.unfocus_candidates();
+            }
+            refresh(settings, manager, list, surface);
+        }
+        CandidateCommitOutcome::Ignored | CandidateCommitOutcome::Unavailable => {
+            refresh(settings, manager, list, surface)
+        }
     }
 }
 

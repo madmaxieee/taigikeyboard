@@ -98,9 +98,10 @@ impl ShortcutAction {
     /// mirror case: nothing to show outside TPS, whose glyphs it draws (D6).
     pub fn is_inert_under(self, mode: InputMode) -> bool {
         match self {
-            Self::ToggleTranslateSwapped
-            | Self::CycleCandidateDisplayMode
-            | Self::ShowTelexGuide => mode == InputMode::Tps,
+            Self::ToggleTranslateSwapped | Self::CycleCandidateDisplayMode => {
+                mode == InputMode::Tps
+            }
+            Self::ShowTelexGuide => matches!(mode, InputMode::Tps | InputMode::SokPhah),
             Self::ShowTpsKeyboard => mode != InputMode::Tps,
             Self::ToggleRomanization
             | Self::ToggleTps

@@ -224,6 +224,7 @@ pub(super) fn pick_symbol(
         is_swap_armed,
         is_composing_swallow_armed: false,
         selection: &mut state.selection,
+        is_candidate_list_focused: &mut state.is_candidate_list_focused,
         is_vertical: is_vertical_layout(settings),
     };
     {

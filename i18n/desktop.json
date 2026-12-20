@@ -183,6 +183,26 @@
         "ja": "方音符号ミニキーボードを表示"
       }
     },
+    "shortcutShowSokPhahKeyboard": {
+      "comment": "Toggle label for the on-screen Sok-phah shorthand mini keyboard hint panel (docs/architecture/shorthand-input-roadmap.md). Phase 1: web dogfood.",
+      "scope": {
+        "platforms": [
+          "windows",
+          "linux",
+          "web"
+        ],
+        "surfaces": [
+          "host"
+        ]
+      },
+      "values": {
+        "hanji": "顯示速拍小齒盤",
+        "tailo": "Hián-sī Sok-phah sió khí-puânn",
+        "poj": "Hián-sī Sok-phah sió khí-pôaⁿ",
+        "en": "Show Sok-phah Mini Keyboard",
+        "ja": "速拍ミニキーボードを表示"
+      }
+    },
     "shortcutShowSymbolPicker": {
       "comment": "Shortcut-recorder row: the chord that opens the symbol picker (punctuation / brackets / special symbols) styled as a candidate window (USER 2026-09-09). 拍開 since 2026-09-10 (USER), pairing it with shortcutOpenSettings — the pane draws the two doorways side by side. Authored whole, like its siblings.",
       "scope": {

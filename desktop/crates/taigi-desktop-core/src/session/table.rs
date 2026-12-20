@@ -121,12 +121,18 @@ fn table_content(
     let cells = state.candidates.cells();
     let shift = state.selection.key_slot_shift();
     let page_size = slot_key_set.page_size();
-    let labels = (0..page_size)
-        .map(|position| match position.checked_sub(shift) {
-            Some(slot) => slot_key_set.label_for_slot(slot),
-            None => String::new(),
-        })
-        .collect();
+    let labels = if settings.is_typing_sokphah() && !state.is_candidate_list_focused {
+        // Passive Sok-phah (D11 Option 1): keep `cursor_visible: true` (false
+        // marks the Telex guide in shells) and hide slot labels until focused.
+        Vec::new()
+    } else {
+        (0..page_size)
+            .map(|position| match position.checked_sub(shift) {
+                Some(slot) => slot_key_set.label_for_slot(slot),
+                None => String::new(),
+            })
+            .collect()
+    };
     LookupTableContent {
         cells,
         labels,
@@ -453,5 +459,21 @@ mod tests {
         assert_eq!(table.labels.len(), PAGE_SIZE);
         assert!(table.labels.iter().all(|label| !label.is_empty()));
         assert!(state.is_table_shown);
+    }
+
+    #[test]
+    fn sokphah_table_hides_slot_labels_while_passive_and_keeps_cursor_visible() {
+        let mut settings = SettingsDocument::default();
+        settings.set_choice(&keys::INPUT_MODE, crate::settings::InputMode::SokPhah);
+        let mut state = EngineState::default();
+        let passive = table_content(&state, &settings, CandidateSlotKeySet::Digits);
+        assert!(passive.labels.is_empty());
+        assert!(passive.cursor_visible);
+
+        state.is_candidate_list_focused = true;
+        let focused = table_content(&state, &settings, CandidateSlotKeySet::Digits);
+        assert_eq!(focused.labels.len(), PAGE_SIZE);
+        assert_eq!(focused.labels[0], "1");
+        assert!(focused.cursor_visible);
     }
 }

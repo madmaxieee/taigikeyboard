@@ -110,6 +110,7 @@ impl ComposingKeyBindings {
     pub fn slot_key_set(&self) -> CandidateSlotKeySet {
         match self.input_mode {
             InputMode::Tps => CandidateSlotKeySet::TpsDigits,
+            InputMode::SokPhah => CandidateSlotKeySet::Digits,
             InputMode::Tl | InputMode::Poj => match self.tone_scheme.slot_key_set() {
                 CandidateSlotKeySet::BareKeys if self.is_f_hyphen_enabled => {
                     CandidateSlotKeySet::BareKeysWithoutF

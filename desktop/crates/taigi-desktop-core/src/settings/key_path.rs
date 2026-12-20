@@ -118,6 +118,7 @@ mod tests {
             .filter(|name| {
                 **name != keys::LAST_ROMANIZATION_MODE.name
                     && **name != keys::TPS_KEYBOARD_SHOWN.name
+                    && **name != keys::SOKPHAH_KEYBOARD_SHOWN.name
                     && **name != keys::TELEX_GUIDE_SHOWN.name
                     && **name != keys::KEYBOARD_LAYOUT.name
             })

@@ -20,7 +20,7 @@ use serde_json::Value;
 use super::choices::{KeyboardLayout, SettingChoice};
 use super::engine_settings::{
     next_input_mode, CandidateDisplayMode, DictionarySourceToggles, EngineSettings, InputMode,
-    InputModeRequest, KautianSubcollections, SyllableSeparator,
+    InputModeRequest, KautianSubcollections, Romanization, SyllableSeparator,
 };
 use super::keys;
 use crate::strings::DisplayLanguage;
@@ -234,7 +234,7 @@ impl SettingsDocument {
     pub fn switch_input_mode(&mut self, request: InputModeRequest) -> InputMode {
         let current: InputMode = self.choice(&keys::INPUT_MODE);
         let next = next_input_mode(current, self.choice(&keys::LAST_ROMANIZATION_MODE), request);
-        if let (Some(left), InputMode::Tps) = (current.romanization(), next) {
+        if let (Some(left), InputMode::Tps | InputMode::SokPhah) = (current.romanization(), next) {
             self.set_choice(&keys::LAST_ROMANIZATION_MODE, left);
         }
         self.set_choice(&keys::INPUT_MODE, next);
@@ -244,6 +244,11 @@ impl SettingsDocument {
     /// Whether TPS is the input mode in force.
     pub fn is_typing_tps(&self) -> bool {
         self.choice::<InputMode>(&keys::INPUT_MODE) == InputMode::Tps
+    }
+
+    /// Whether Sok-phah is the input mode in force.
+    pub fn is_typing_sokphah(&self) -> bool {
+        self.choice::<InputMode>(&keys::INPUT_MODE) == InputMode::SokPhah
     }
 
     /// Whether Annotate in Brackets takes effect: a cell shows Hanji, and the
@@ -274,17 +279,17 @@ impl SettingsDocument {
     }
 
     /// Whether Type ts / ch with c takes effect: romanization modes only — TPS
-    /// maps `c` to a phonetic glyph, where `engine_settings` masks the stored
-    /// switch off.
+    /// maps `c` to a phonetic glyph and Sok-phah maps `c` directly to `ts`,
+    /// where `engine_settings` masks the stored switch off.
     pub fn allows_c_affricate(&self) -> bool {
-        !self.is_typing_tps()
+        !self.is_typing_tps() && !self.is_typing_sokphah()
     }
 
     /// Whether Type - with f takes effect: romanization modes only — TPS maps
-    /// `f` to a phonetic glyph, where `engine_settings` masks the stored
-    /// switch off.
+    /// `f` to a phonetic glyph and Sok-phah maps `f` to `kh`/`iu`, where
+    /// `engine_settings` masks the stored switch off.
     pub fn allows_f_hyphen(&self) -> bool {
-        !self.is_typing_tps()
+        !self.is_typing_tps() && !self.is_typing_sokphah()
     }
 
     /// Whether TPS keystroke auto-correct takes effect: TPS input mode only.
@@ -298,11 +303,11 @@ impl SettingsDocument {
         self.allows_output_both_scripts() && self.bool(&keys::OUTPUT_BOTH_SCRIPTS)
     }
 
-    /// The layout keys are read in: the chosen one, except under TPS, whose
-    /// glyphs keep their QWERTY positions. macOS twin: the picker binding
-    /// and `TaigiInputController` keyboard override (QWERTY under TPS).
+    /// The layout keys are read in: the chosen one, except under TPS and
+    /// Sok-phah, whose positions are fixed to QWERTY. macOS twin: the picker
+    /// binding and `TaigiInputController` keyboard override (QWERTY under TPS).
     pub fn key_reading_layout(&self) -> KeyboardLayout {
-        if self.is_typing_tps() {
+        if self.is_typing_tps() || self.is_typing_sokphah() {
             return KeyboardLayout::Qwerty;
         }
         self.choice(&keys::KEYBOARD_LAYOUT)
@@ -315,11 +320,17 @@ impl SettingsDocument {
         self.is_typing_tps() && self.bool(&keys::TPS_KEYBOARD_SHOWN)
     }
 
-    /// Whether the Telex guide should be up: the user asked for it and TPS,
-    /// which types no Telex keys, is not being typed (#684). macOS twin:
-    /// `SettingsStore.isTelexGuideWanted`.
+    /// Whether the on-screen Sok-phah mini keyboard hint panel should be up:
+    /// the user asked for it and Sok-phah is being typed.
+    pub fn is_sokphah_keyboard_wanted(&self) -> bool {
+        self.is_typing_sokphah() && self.bool(&keys::SOKPHAH_KEYBOARD_SHOWN)
+    }
+
+    /// Whether the Telex guide should be up: the user asked for it and neither
+    /// TPS nor Sok-phah, which type no Telex keys, is being typed (#684).
+    /// macOS twin: `SettingsStore.isTelexGuideWanted`.
     pub fn is_telex_guide_wanted(&self) -> bool {
-        !self.is_typing_tps() && self.bool(&keys::TELEX_GUIDE_SHOWN)
+        !self.is_typing_tps() && !self.is_typing_sokphah() && self.bool(&keys::TELEX_GUIDE_SHOWN)
     }
 
     /// Puts every setting the General pane owns back to shipped state.
@@ -431,6 +442,8 @@ impl SettingsDocument {
             is_khinsiann_in_hanji_enabled: self.bool(&keys::IS_KHINSIANN_IN_HANJI_ENABLED),
             is_han_lo_mixed_enabled: self.bool(&keys::IS_HAN_LO_MIXED_ENABLED),
             is_output_both_scripts: self.effective_output_both_scripts(),
+            prefer_poj_output: input_mode == InputMode::SokPhah
+                && self.choice::<Romanization>(&keys::LAST_ROMANIZATION_MODE) == Romanization::Poj,
         }
     }
 
@@ -1097,6 +1110,7 @@ mod tests {
             is_khinsiann_in_hanji_enabled: true,
             is_han_lo_mixed_enabled: true,
             is_output_both_scripts: true,
+            prefer_poj_output: false,
         };
         assert_eq!(doc.engine_settings(), expected);
         doc.reset_general();

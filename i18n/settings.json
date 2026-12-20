@@ -51,6 +51,11 @@
       "scope": { "platforms": ["android", "ios", "macos", "windows", "linux", "web"], "surfaces": ["host", "extension"] },
       "values": { "hanji": "方音符號", "tailo": "Hong-im-hû-hō", "poj": "Hong-im-hû-hō", "en": "Phonetic Symbols", "ja": "方音符号" }
     },
+    "sokPhahMode": {
+      "comment": "Input-mode option: Sok-phah (速拍) Taiwanese shorthand input method (docs/architecture/shorthand-input-roadmap.md D9). Phase 1: web dogfood.",
+      "scope": { "platforms": ["windows", "linux", "web"], "surfaces": ["host"] },
+      "values": { "hanji": "速拍", "tailo": "Sok-phah", "poj": "Sok-phah", "en": "Sok-phah", "ja": "速拍" }
+    },
     "typingSectionTitle": {
       "comment": "Section header for typing-behaviour settings.",
       "scope": { "platforms": ["android", "ios"], "surfaces": ["host", "extension"] },

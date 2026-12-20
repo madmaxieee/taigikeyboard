@@ -696,7 +696,8 @@ impl HostSimulator {
                 | Emit::AnnounceMode
                 | Emit::OpenSettings
                 | Emit::ToggleTpsKeyboard
-                | Emit::TpsKeyboardCapTyped(_) => {}
+                | Emit::TpsKeyboardCapTyped(_)
+                | Emit::SokphahKeyboardCapTyped(_) => {}
             }
         }
         Ok(())

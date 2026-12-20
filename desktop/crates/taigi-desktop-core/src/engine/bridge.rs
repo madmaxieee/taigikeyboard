@@ -150,6 +150,7 @@ pub(super) fn app_config(settings: &EngineSettings) -> AppConfig {
         khinsiann_in_hanji: settings.is_khinsiann_in_hanji_enabled,
         han_lo_mixed: settings.is_han_lo_mixed_enabled,
         output_both_scripts: settings.is_output_both_scripts,
+        prefer_poj_output: settings.prefer_poj_output,
     }
 }
 
@@ -374,6 +375,18 @@ mod tests {
                 .expect("the compound oracle reads the switches");
             assert!(!sources.taihoa && sources.kautian, "{mode:?}");
         }
+    }
+
+    #[test]
+    fn prefer_poj_output_reaches_the_wire() {
+        let settings = EngineSettings {
+            input_mode: InputMode::SokPhah,
+            prefer_poj_output: true,
+            ..EngineSettings::default()
+        };
+        let config = app_config(&settings);
+        assert_eq!(config.input_mode, "sh");
+        assert!(config.prefer_poj_output);
     }
 
     #[test]

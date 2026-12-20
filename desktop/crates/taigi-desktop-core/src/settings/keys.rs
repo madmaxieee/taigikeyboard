@@ -44,6 +44,11 @@ pub const LAST_ROMANIZATION_MODE: SettingsKey<Romanization> =
 /// macOS keeps a Swift twin (`SettingsStore.swift`); the Linux panel is a
 /// window of the settings app and keeps no key.
 pub const TPS_KEYBOARD_SHOWN: SettingsKey<bool> = SettingsKey::new("tpsKeyboardShown", false);
+/// Whether the on-screen Sok-phah mini keyboard hint panel is up while
+/// Sok-phah is typed. Kept across mode switches so it comes back with
+/// Sok-phah.
+pub const SOKPHAH_KEYBOARD_SHOWN: SettingsKey<bool> =
+    SettingsKey::new("sokphahKeyboardShown", false);
 /// Whether the Telex guide is up while a romanization is typed (#684):
 /// flipped by the guide's shortcut, kept across mode switches so the guide
 /// comes back when TPS is left. macOS keeps a Swift twin
@@ -535,11 +540,12 @@ pub(crate) const CLEARED_COMPOSING_CHORD: &str = "";
 /// Swift twin: `SettingsStore.swift` `resetGeneralSettings`. The input mode
 /// takes the romanization TPS returns to and the TPS key panel with it; the
 /// Telex guide's wish resets beside them.
-pub(crate) const GENERAL_KEYS: [&str; 34] = [
+pub(crate) const GENERAL_KEYS: [&str; 35] = [
     INPUT_MODE.name,
     KEYBOARD_LAYOUT.name,
     LAST_ROMANIZATION_MODE.name,
     TPS_KEYBOARD_SHOWN.name,
+    SOKPHAH_KEYBOARD_SHOWN.name,
     TELEX_GUIDE_SHOWN.name,
     TONE_INPUT_SCHEME.name,
     IS_HAN_LO_MIXED_ENABLED.name,
