@@ -15,7 +15,7 @@
   - Numeric tones (`1`–`9`), keeping tone digits disjoint from letter keys.
   - Continuous hyphenless syllable-boundary inference via the existing BFS syllabifier pattern (`engine/composing/src/syllabifier/tl.rs`, `syllables.fst`).
   - Explicit `-` acts as a syllable barrier (matching [`behavioral-invariants.md`](behavioral-invariants.md) §52).
-  - Abbreviations are disabled in Phase 1 (deferred — see [§ Deferred — Whole-Buffer Abbreviations (`sh-abbrev:`)](#deferred--whole-buffer-abbreviations-sh-abbrev)).
+  - Abbreviations are disabled in Phase 1: **explicit-boundary whole-buffer abbreviations (`k-i-p`)** are planned next (see [§ Planned Follow-ups](#planned-follow-ups)), while unhyphenated / cluster abbreviations (`kip`, `k--dl`) stay deferred (see [§ Deferred — Unhyphenated & Cluster Whole-Buffer Abbreviations](#deferred--unhyphenated--cluster-whole-buffer-abbreviations)).
 
 ---
 
@@ -262,7 +262,41 @@ That leaves **18 keys that are never codas** (8 pure + 10 non-coda initials):
 
 ## Open Decisions
 
-None — all design decisions (**D1–D12**) are locked; Phase 1 (Engine + Web dogfood) uses Option A (`-nnh = yh / y`) and the orthogonal `sokphahEnabled` toggle.
+None for Phase 1 — core design decisions (**D1–D12**) are locked; Phase 1 (Engine + Web dogfood) uses Option A (`-nnh = jh / j`) and the orthogonal `sokphahEnabled` toggle. Follow-up items **F1–F3** (including experiment-gated **F2**) are tracked below.
+
+---
+
+## Planned Follow-ups
+
+| # | Item | Gate | Scope |
+|---|---|---|---|
+| **F1** | **Explicit-boundary whole-buffer abbreviations (`k-i-p`)** | Design ready | `dictionary/`, `engine/phonetics`, `engine/lexicon`, `engine/composing`, `engine/userdata` (`make dict` + `make build`) |
+| **F2** | **Additional passive punctuation selection keys (`/`, `.`, `,`, etc.)** | **Needs experiments first** | Full-sentence net-keystroke benchmark + ergonomics audit + Web dogfood prototype → `desktop/crates/taigi-desktop-core`, `web/` |
+| **F3** | **Desktop & Mobile platform rollout (`D9`)** | After Web dogfood | Desktop (`taigi-desktop-core` → macOS, Windows, Linux, ChromeOS, browser extension) → Mobile (iOS, Android) |
+
+### F1 — Explicit-boundary whole-buffer abbreviations (`k-i-p`, `t-x`, `c-p`, `k--d-l`)
+
+- **Goal**: Support multi-syllable acronym input where **every syllable boundary is explicitly typed with `-` (or `--`+ for khinsiann)** and every chunk is a **single Sok-phah leading letter (`a–z \ {r}`)** (`≥ 2` chunks; optional leading `-` / `--`+ per [`behavioral-invariants.md`](behavioral-invariants.md) §52 boundary-0 polarity) — e.g. `k-i-p` → `教育部` (`kàu-io̍k-pōo`), `t-x` → `台灣` (`tâi-uân`), `c-p` → `食飯` (`tsia̍h-pn̄g`), `w-d` → `出去` (`tshut-khì`), `k-a-j` → `今仔日` (`kin-á-ji̍t`), `k--d-l` → `記起來` (`kì--khí-lâi`), `--d-l` → `--起來` (`--khí-lâi`), `m-s` → `毋是` / `馬上`, `y-b` → `向望`, `z-b` → `猶未`.
+- **Why explicit boundaries ship cleanly while unhyphenated `kip` stays deferred**:
+  1. **`0.0%` mid-typing hijacks on continuous Sok-phah**: normal continuous Sok-phah uses no hyphens, and multi-letter phonetic chunks (`td-gi`, `si-k`, `ki-p`, `k-ip`, `k--dl`) are rejected because every chunk must be strictly 1 letter (`AbbrevSegment::Unit`, no multi-letter `Cluster`).
+  2. **Eliminates `C1` / `C2` phonetic collisions on almost all acronyms**: in **D5**, `11` of the `25` non-`r` letters (`c, l, s, h, j, k, m, n, p, t, y`) are never valid standalone 1-key syllables, so any `c₁-c₂-...` containing at least one consonant-only chunk has zero `FULL` or multi-word `walker_slot0` parse (`sh-abbrev:` lands directly at slot 0); pure-vowel sequences (`a-e-a` `紅嬰仔`, `i-i-i` `育幼院`) coexist with phonetic readings identically to TL/POJ §46.
+  3. **1-to-1 syllable pinning with zero digraph ambiguity**: unlike TL (`ts-h` vs `t-s-h`, `ng-hk` vs `n-g-h-k`), every Sok-phah syllable's leading key (`encode_sh_syllable(syl)[0]`, Rule A — including `m` for `mm`/`mmh`, `y` for `yy`/`yyh`, `z` for `zu`, `x` for `xi`) is a single ASCII letter, so `N` hyphen-separated 1-letter chunks pin exact `N`-syllable readings.
+- **Implementation plan**:
+  1. **Dictionary & FST (`dictionary/common/abbrev.py`, `dictionary/build/create_fst.py`)**: derive `sh_abbrev` (`encode_sh_syllable(syl)[0]` per syllable, ≥ 2 syllables) and emit `sh-abbrev:<joined>` in `dictionary.fst` (`+~1.2–1.5 MB`, `~144k` multi-syllable rows → `15,751` distinct keys, `0` containing `'r'`).
+  2. **Whole-tail gate (`engine/composing/src/shadow/keys.rs` `abbrev_query`)**: under `InputMode::Sh`, match optional leading `-` / `--`+ followed by `≥ 2` chunks separated by `-` or `--`+ where every chunk is strictly 1 ASCII letter `≠ 'r'` (all `AbbrevSegment::Unit`; reject unhyphenated `kip`, multi-letter `ki-p` / `k--dl`, trailing `-`, digits, and `'r'`).
+  3. **Reading filter & user data (`engine/lexicon/src/continuous/abbrev.rs`, `engine/phonetics/src/custom_search.rs`, `engine/userdata`)**: implement `InputMode::Sh` in `AbbrevQuery::admits_tl_reading` (syllable count `== parts.len()`, per-syllable `encode_sh_syllable(syl)[0] == unit`, `--` khinsiann boundary flags, and leading `-` / `--` polarity), and index custom dictionary entries and learned phrases under the same `sh_abbrev` face (sharing `user_frequency.abbrev_count` per §46).
+  4. **D10 per-syllable recasing (`engine/composing/src/continuous/recase.rs`)**: recase each output syllable from its corresponding 1-letter chunk in `raw` (`K-I-P` → `KÀU-IO̍K-PŌO`, `t-X` → `tâi-Uân`), respecting **D7c** TL/POJ output script and skipping Step 5 §55 `render_typed_separators` on `COVERAGE_KIND_ABBREV` rows.
+
+### F2 — Additional passive punctuation selection keys (`/`, `.`, `,`, etc. — experiment-gated)
+
+- **Motivation**: Under **D11**, passive `;` (slot 1 / 2nd candidate) and `'` (slot 2 / 3rd candidate) cover `91.5%` of toned non-Top-1 Page-1 picks (`68.3%` toneless), while slots 4–9 require 2 keys (`Tab + 4..9`). Recruiting additional right-hand punctuation keys (`/`, `.`, `,`, or `[` / `]`) could extend 1-key passive selection to slots 4–6+ (or 1-key paging).
+- **Core trade-off (why experiments are required before locking)**:
+  - Mid-composition punctuation keys that are *not* passive pickers execute 1-key **`CommitThenInsert`** (`desktop/crates/taigi-desktop-core/src/keys/intent.rs`) — committing slot 0 and inserting the punctuation mark (`，` / `。` / `／` / `「` / `」`) in a single keystroke without an intermediate `Space`.
+  - Because `,` (`，`) and `.` (`。`) terminate almost every clause and sentence in Taiwanese prose, turning `,` or `.` into passive candidate pickers while candidates are visible forces `Space + ,` / `Space + .` (`+1` keystroke per clause/sentence) at punctuation boundaries — which can outweigh the `1`-key savings over `Tab + 4..9` on slots 4+, whereas rare mid-composition keys like `/` (or `[` / `]`) carry negligible `CommitThenInsert` tax.
+- **Required experiments before deciding**:
+  1. **Full-sentence net-keystroke benchmark** (`corpus/taigi-typing/exampleSentences.js`, retaining clause/sentence punctuation tokens `，`, `。`, `？`, `！`, `／`, `「`, `」`): measure net keystrokes per sentence across candidate key sets (e.g. `; '` baseline vs. `; ' /` vs. `; ' , . /` vs. `; ' [ ] /`, plus `, .` as page keys) under both the normal toneless→tone→pick flow and toneless Page-1 scanning.
+  2. **Ergonomics & modifier parity check**: evaluate right-hand finger reach and same-finger bigrams after Sok-phah codas and tone digits, confirm shifted forms (`Shift+,`, `Shift+.`, `Shift+/`) remain 1-key `CommitThenInsert` (matching `Shift+;` `：` and `Shift+'` `"`), and verify idle / `swap_auto_space` attachment parity (`desktop/crates/taigi-desktop-core/src/keys/slot_key_set.rs`).
+  3. **Web dogfood trial**: test shortlisted sets in real prose typing to measure clause-end mistype rate (`，` / `。` muscle memory accidentally picking slots 4–5) before committing to `taigi-desktop-core`.
 
 ---
 
@@ -345,9 +379,9 @@ Physical ANSI QWERTY ergonomics measured over all **15,523** running-text clause
 
 ---
 
-## Deferred — Whole-Buffer Abbreviations (`sh-abbrev:`)
+## Deferred — Unhyphenated & Cluster Whole-Buffer Abbreviations
 
-> **Status**: Deferred (not enabled in Phase 1). Experiment run on 2026-12-20; recorded here so future work does not re-measure from scratch.
+> **Status**: Unhyphenated (`kip`, `tx`) and multi-letter cluster (`k--dl`) abbreviations remain deferred. Full explicit-boundary 1-letter-per-syllable abbreviations (`k-i-p`, `t-x`, `c-p`, `k--d-l`) are promoted to [§ Planned Follow-ups (F1)](#f1--explicit-boundary-whole-buffer-abbreviations-k-i-p-t-x-c-p-k--d-l). Experiment run on 2026-12-20; recorded here so future work on unhyphenated abbreviations does not re-measure from scratch.
 
 ### Payoff & footprint
 
@@ -379,6 +413,6 @@ Measured over **169,696** parsed rows (**144,129** multi-syllable rows → **15,
    - Recommended: Rule A primary, optionally dual-emitting `mm` / `yy` Rule B aliases (`+~400` FST keys, `<0.1%`, mirroring D1's `-nnh` dual-emit). Reject buffers containing `r` upfront in `abbrev_query`.
 4. **Hyphenated disambiguation (`t-x`, `k-a-j`, `w-f`, `--fl`)**:
    - Lifts whole-word slot-0 accuracy from **`14.2% → 22.4%`** with **`0.0%`** mid-typing hijacks because non-vowel chunks eliminate `FULL` and `walker_slot0`.
-   - Wire `InputMode::Sh` into `AbbrevQuery::admits_tl_reading` (`engine/lexicon/src/continuous/abbrev.rs`): `Unit` = 1 ASCII letter `≠ 'r'`, multi-char `Cluster` accepted iff it is not a valid single Sok-phah syllable (rejecting phonetic hyphenated typing such as `si-k`).
+   - Strict 1-letter-per-syllable explicit boundaries (`k-i-p`, `t-x`, `k-a-j`, `k--d-l`, all `Unit` chunks) are promoted to **F1** above; allowing multi-char `Cluster` chunks (`--fl`, `k--dl`, accepted iff not a valid single Sok-phah syllable so phonetic `si-k` is never hijacked) remains deferred with unhyphenated abbreviations.
 5. **D10 per-syllable recasing**:
    - Step 4c currently runs whole-segment `recase_all` (`engine/composing/src/continuous/recase.rs`). For Sok-phah abbreviations under Rule A (1 letter per syllable), recase each output syllable from its corresponding raw letter index (`tX` → `tâi-Uân`, `CP` → `TSIA̍H-PN̄G`).
