@@ -69,9 +69,9 @@ const VOWEL_ENCODE: &[(&str, &str)] = &[
     ("oi", "vr"),
 ];
 
-/// Coda → Sok-phah key (`D1`: `-nnh` = `hy`). Ordered longest-first for suffix splitting.
+/// Coda → Sok-phah key (`D1`: primary `-nnh` = `yh`, with per-syllable short alias `y`). Ordered longest-first for suffix splitting.
 const CODA_ENCODE: &[(&str, &str)] = &[
-    ("nnh", "hy"),
+    ("nnh", "yh"),
     ("nn", "y"),
     ("ng", "d"),
     ("p", "p"),
@@ -176,6 +176,9 @@ pub fn encode_tl_syllable(canonical_tl_toneless: &str, tone: &str) -> Option<Str
 
 /// Decode one Sok-phah syllable (with optional trailing tone digit `'1'..='9'`)
 /// into `(canonical_tl_initial, canonical_tl_final, tone_slice)`.
+///
+/// Checked tone `'4'` or `'8'` on a `-nn` syllable promotes to `-nnh` when
+/// that final exists in `TL_FINALS` (`D1` Option A: `"hoy4"` → `("h", "onnh", "4")`).
 pub fn decode_sh_syllable(sh_syllable: &str) -> Option<(&'static str, &'static str, &str)> {
     if sh_syllable.is_empty() || !sh_syllable.is_ascii() {
         return None;
@@ -191,17 +194,84 @@ pub fn decode_sh_syllable(sh_syllable: &str) -> Option<(&'static str, &'static s
     if body.is_empty() {
         return None;
     }
-    let &(init, fin) = SH_DECODE_TABLE.get(&body.to_ascii_lowercase())?;
+    let lowered = body.to_ascii_lowercase();
+    let &(init, fin) = SH_DECODE_TABLE.get(&lowered)?;
+    if fin.ends_with("nn") && matches!(tone, "4" | "8") {
+        let nnh_key = format!("{lowered}h");
+        if let Some(&(nnh_init, nnh_fin)) = SH_DECODE_TABLE.get(&nnh_key) {
+            if nnh_init == init && nnh_fin.ends_with("nnh") {
+                return Some((nnh_init, nnh_fin, tone));
+            }
+        }
+    }
     Some((init, fin, tone))
 }
 
-/// Encode a canonical TL reading into fused numeric Sok-phah (`sh_num`) plus
-/// per-syllable end byte offsets. Unmarked syllables default to tone `'4'` on
-/// stop codas and `'1'` otherwise (mirroring `syllable::num_face`). Returns
-/// `None` if empty or any syllable fails to encode.
-pub fn sh_num_syllable_ends_from_tl(record_tl: &str) -> Option<(String, Vec<u32>)> {
-    let mut out = String::new();
-    let mut ends = Vec::new();
+/// Per-syllable short alias for a Sok-phah `-nnh` syllable (`D1` Option A):
+/// strips the trailing `'h'` after `'y'` (`"hoyh"` → `Some("hoy")`). Safe
+/// because `'y'` is coda-only, so `"yh"` occurs only on `-nnh` syllables.
+pub fn sh_nnh_short_alias(sh_toneless_syllable: &str) -> Option<String> {
+    sh_toneless_syllable
+        .ends_with("yh")
+        .then(|| sh_toneless_syllable[..sh_toneless_syllable.len() - 1].to_owned())
+}
+
+/// Emit primary (`yh`) and `-nnh` short-alias (`y`) combinations for a sequence
+/// of `(primary_toneless_sh, tone)` syllables. Primary (mask `0`) always comes
+/// first; emits all `2^k` combinations when `k <= 3`, or `[primary, all-alias]`
+/// when `k > 3` to bound fan-out.
+fn expand_nnh_variants(syllables: &[(String, String)]) -> Vec<(String, String, Vec<u32>)> {
+    let alias_indices: Vec<(usize, String)> = syllables
+        .iter()
+        .enumerate()
+        .filter_map(|(idx, (sh, _))| sh_nnh_short_alias(sh).map(|alias| (idx, alias)))
+        .collect();
+    let masks: Vec<usize> = if alias_indices.is_empty() {
+        vec![0]
+    } else if alias_indices.len() <= 3 {
+        (0..(1usize << alias_indices.len())).collect()
+    } else {
+        vec![0, (1usize << alias_indices.len()) - 1]
+    };
+
+    let mut out = Vec::with_capacity(masks.len());
+    for mask in masks {
+        let mut sh_num = String::new();
+        let mut sh_notone = String::new();
+        let mut ends = Vec::with_capacity(syllables.len());
+        let mut alias_pos = 0usize;
+        for (idx, (sh, tone)) in syllables.iter().enumerate() {
+            let body = if alias_indices
+                .get(alias_pos)
+                .is_some_and(|(a_idx, _)| *a_idx == idx)
+            {
+                let use_alias = (mask & (1usize << alias_pos)) != 0;
+                let chosen = if use_alias {
+                    alias_indices[alias_pos].1.as_str()
+                } else {
+                    sh.as_str()
+                };
+                alias_pos += 1;
+                chosen
+            } else {
+                sh.as_str()
+            };
+            sh_notone.push_str(body);
+            sh_num.push_str(body);
+            sh_num.push_str(tone);
+            ends.push(sh_num.len() as u32);
+        }
+        out.push((sh_num, sh_notone, ends));
+    }
+    out
+}
+
+/// Encode a canonical TL reading into primary (`yh`) and `-nnh` short-alias
+/// (`y`) fused numeric Sok-phah `(sh_num, ends)` variants (`D1` Option A).
+/// Primary comes first; byte offsets are recomputed per variant. Unmarked
+/// syllables default to tone `'4'` on stop codas and `'1'` otherwise.
+pub fn sh_num_syllable_ends_variants_from_tl(record_tl: &str) -> Option<Vec<(String, Vec<u32>)>> {
+    let mut syllables = Vec::new();
     for token in crate::tps::tl_syllable_tokens(record_tl) {
         let (canonical, tone) = canonicalize_syllable(token)?;
         let (_, fin) = split_initial_final(&canonical)?;
@@ -214,38 +284,62 @@ pub fn sh_num_syllable_ends_from_tl(record_tl: &str) -> Option<(String, Vec<u32>
         } else {
             tone.as_str()
         };
-        let sh = encode_tl_syllable(&canonical, resolved_tone)?;
-        out.push_str(&sh);
-        ends.push(out.len() as u32);
+        let sh = encode_tl_syllable(&canonical, "")?;
+        syllables.push((sh, resolved_tone.to_owned()));
     }
-    if ends.is_empty() {
+    if syllables.is_empty() {
         return None;
     }
-    Some((out, ends))
+    Some(
+        expand_nnh_variants(&syllables)
+            .into_iter()
+            .map(|(sh_num, _, ends)| (sh_num, ends))
+            .collect(),
+    )
 }
 
-/// Encode a canonical TL reading into fused toneless Sok-phah (`sh_notone`).
-/// Returns `None` if empty or any syllable fails to encode.
-pub fn sh_notone_from_tl(record_tl: &str) -> Option<String> {
-    let mut out = String::new();
-    let mut count = 0usize;
+/// Encode a canonical TL reading into fused numeric Sok-phah (`sh_num`) plus
+/// per-syllable end byte offsets (primary `yh` form; see
+/// [`sh_num_syllable_ends_variants_from_tl`] for `y` short-alias variants).
+pub fn sh_num_syllable_ends_from_tl(record_tl: &str) -> Option<(String, Vec<u32>)> {
+    sh_num_syllable_ends_variants_from_tl(record_tl)?
+        .into_iter()
+        .next()
+}
+
+/// Encode a canonical TL reading into primary (`yh`) and `-nnh` short-alias
+/// (`y`) fused toneless Sok-phah variants (`D1` Option A). Primary comes first.
+pub fn sh_notone_variants_from_tl(record_tl: &str) -> Option<Vec<String>> {
+    let mut syllables = Vec::new();
     for token in crate::tps::tl_syllable_tokens(record_tl) {
         let (canonical, _) = canonicalize_syllable(token)?;
         let sh = encode_tl_syllable(&canonical, "")?;
-        out.push_str(&sh);
-        count += 1;
+        syllables.push((sh, String::new()));
     }
-    (count > 0).then_some(out)
+    if syllables.is_empty() {
+        return None;
+    }
+    Some(
+        expand_nnh_variants(&syllables)
+            .into_iter()
+            .map(|(_, sh_notone, _)| sh_notone)
+            .collect(),
+    )
+}
+
+/// Encode a canonical TL reading into fused toneless Sok-phah (`sh_notone`,
+/// primary `yh` form; see [`sh_notone_variants_from_tl`] for `y` aliases).
+pub fn sh_notone_from_tl(record_tl: &str) -> Option<String> {
+    sh_notone_variants_from_tl(record_tl)?.into_iter().next()
 }
 
 /// Split a digit-delimited `tl_num` line (same rule as `fst-builder/src/syllables.rs`:
-/// ASCII `'1'..='9'` closes each token) and return `(sh_num, sh_notone)`.
-pub fn encode_tl_num_line(tl_num: &str) -> Option<(String, String)> {
-    let mut sh_num = String::new();
-    let mut sh_notone = String::new();
+/// ASCII `'1'..='9'` closes each token) and return primary (`yh`) plus `-nnh`
+/// short-alias (`y`) `(sh_num, sh_notone)` variants (`D1` Option A).
+pub fn encode_tl_num_line_variants(tl_num: &str) -> Option<Vec<(String, String)>> {
+    let mut syllables = Vec::new();
     let mut current = String::new();
     let mut current_has_letter = false;
-    let mut count = 0usize;
 
     for ch in tl_num.chars() {
         if ('1'..='9').contains(&ch) {
@@ -255,12 +349,9 @@ pub fn encode_tl_num_line(tl_num: &str) -> Option<(String, String)> {
             current.push(ch);
             let (canonical, tone) = canonicalize_syllable(&current)?;
             let encoded_notone = encode_tl_syllable(&canonical, "")?;
-            sh_notone.push_str(&encoded_notone);
-            sh_num.push_str(&encoded_notone);
-            sh_num.push_str(&tone);
+            syllables.push((encoded_notone, tone));
             current.clear();
             current_has_letter = false;
-            count += 1;
         } else {
             if ch.is_alphabetic() {
                 current_has_letter = true;
@@ -268,10 +359,20 @@ pub fn encode_tl_num_line(tl_num: &str) -> Option<(String, String)> {
             current.push(ch);
         }
     }
-    if !current.is_empty() || count == 0 {
+    if !current.is_empty() || syllables.is_empty() {
         return None;
     }
-    Some((sh_num, sh_notone))
+    Some(
+        expand_nnh_variants(&syllables)
+            .into_iter()
+            .map(|(sh_num, sh_notone, _)| (sh_num, sh_notone))
+            .collect(),
+    )
+}
+
+/// Split a digit-delimited `tl_num` line and return the primary `(sh_num, sh_notone)`.
+pub fn encode_tl_num_line(tl_num: &str) -> Option<(String, String)> {
+    encode_tl_num_line_variants(tl_num)?.into_iter().next()
 }
 
 /// Decode a raw Sok-phah buffer (Design X, D7b / D10) into tone-marked TL or POJ.
@@ -279,8 +380,9 @@ pub fn encode_tl_num_line(tl_num: &str) -> Option<(String, String)> {
 /// Non-alphanumeric separators (`-`, `--`, `' '`, punctuation) pass through
 /// verbatim; no hyphens are inserted. Each `[A-Za-z0-9]+` run is parsed by DP
 /// over `decode_sh_syllable` spans (respecting the false-toneless-boundary
-/// rule before `'1'..='9'`), minimizing `(unparseable_chars, syllable_count)`
-/// and breaking ties toward longer earlier syllables.
+/// rule before `'1'..='9'`), minimizing `(unparseable_chars, syllable_count, nnh_count)`
+/// and breaking ties toward longer earlier syllables (keeping `hzyhi` as `huann-hi`
+/// rather than `huannh-i` under `D1` Option A).
 pub fn decode_sh_buffer(raw: &str, output_poj: bool, force_lowercase_nasal_marker: bool) -> String {
     decode_sh_buffer_inner(raw, output_poj, force_lowercase_nasal_marker, true)
 }
@@ -424,17 +526,21 @@ fn decode_alnum_run(
 ) {
     let n = run.len();
     let bytes = run.as_bytes();
-    // DP cost from offset i to end: (unparseable_chars, syllable_count).
-    let mut best_cost = vec![(usize::MAX, usize::MAX); n + 1];
+    // DP cost from offset i to end: (unparseable_chars, syllable_count, nnh_count).
+    let mut best_cost = vec![(usize::MAX, usize::MAX, usize::MAX); n + 1];
     // Next step from i: None = raw char at i; Some(end) = decoded syllable run[i..end].
     let mut next_step: Vec<Option<usize>> = vec![None; n];
-    best_cost[n] = (0, 0);
+    best_cost[n] = (0, 0, 0);
 
     for i in (0..n).rev() {
-        let mut best = (best_cost[i + 1].0 + 1, best_cost[i + 1].1);
+        let mut best = (
+            best_cost[i + 1].0 + 1,
+            best_cost[i + 1].1,
+            best_cost[i + 1].2,
+        );
         let mut choice: Option<usize> = None;
 
-        // Try longest syllable spans first (`>=`? No, strict `<` keeps longer when evaluated longest-first!).
+        // Try longest syllable spans first; strict `<` keeps longer earlier syllables on ties.
         let max_end = (i + MAX_SH_SYLLABLE_BYTES).min(n);
         for end in (i + 1..=max_end).rev() {
             let last_is_tone = is_sh_tone_digit(bytes[end - 1]);
@@ -442,8 +548,13 @@ fn decode_alnum_run(
             if !last_is_tone && bytes.get(end).is_some_and(|&b| is_sh_tone_digit(b)) {
                 continue;
             }
-            if decode_sh_syllable(&run[i..end]).is_some() {
-                let candidate = (best_cost[end].0, best_cost[end].1 + 1);
+            if let Some((_, fin, _)) = decode_sh_syllable(&run[i..end]) {
+                let nnh = usize::from(fin.ends_with("nnh"));
+                let candidate = (
+                    best_cost[end].0,
+                    best_cost[end].1 + 1,
+                    best_cost[end].2 + nnh,
+                );
                 if candidate < best {
                     best = candidate;
                     choice = Some(end);
@@ -515,8 +626,8 @@ mod tests {
     #[test]
     fn locked_encoding_examples_round_trip() {
         let cases = [
-            // D1: -nnh = hy
-            ("honnh", "4", "hohy4"),
+            // D1 Option A: -nnh = yh (primary) + y short alias
+            ("honnh", "4", "hoyh4"),
             // D2/D4: 3A syllabic nasals
             ("m", "7", "mm7"),
             ("mh", "4", "mmh4"),
@@ -640,5 +751,73 @@ mod tests {
             Some("TÂI-UÂN")
         );
         assert_eq!(recase_sh_roman("tsia̍h", "tsia̍h", "C"), None);
+    }
+
+    #[test]
+    fn nnh_option_a_yh_primary_y_alias_and_dp_tie_break() {
+        assert_eq!(decode_sh_syllable("hoy"), Some(("h", "onn", "")));
+        assert_eq!(decode_sh_syllable("hoy4"), Some(("h", "onnh", "4")));
+        assert_eq!(decode_sh_syllable("hoy8"), Some(("h", "onnh", "8")));
+        assert_eq!(decode_sh_syllable("hoyh"), Some(("h", "onnh", "")));
+        assert_eq!(decode_sh_syllable("hoyh4"), Some(("h", "onnh", "4")));
+        assert_eq!(decode_sh_syllable("hoyh8"), Some(("h", "onnh", "8")));
+        assert_eq!(decode_sh_syllable("hoy5"), Some(("h", "onn", "5")));
+
+        assert_eq!(decode_sh_buffer("hoy", false, false), "honn");
+        assert_eq!(decode_sh_buffer("hoy4", false, false), "honnh");
+        assert_eq!(decode_sh_buffer("hoy8", false, false), "ho\u{030d}nnh");
+        assert_eq!(decode_sh_buffer("hoyh", false, false), "honnh");
+        assert_eq!(decode_sh_buffer("hoyh4", false, false), "honnh");
+        assert_eq!(decode_sh_buffer("hoyh8", false, false), "ho\u{030d}nnh");
+        assert_eq!(decode_sh_buffer("hzyhi", true, false), "hoa\u{207f}hi");
+        assert_eq!(decode_sh_buffer("sqyhb", true, false), "sia\u{207f}hoe");
+        assert_eq!(decode_sh_buffer("HzyHi", false, false), "HuannHi");
+        assert_eq!(decode_sh_buffer("feyhvam", false, false), "khennhtham");
+
+        assert_eq!(sh_nnh_short_alias("hoyh"), Some("hoy".into()));
+        assert_eq!(sh_nnh_short_alias("hoy"), None);
+
+        assert_eq!(
+            encode_tl_num_line_variants("honnh4"),
+            Some(vec![
+                ("hoyh4".into(), "hoyh".into()),
+                ("hoy4".into(), "hoy".into()),
+            ])
+        );
+        assert_eq!(
+            encode_tl_num_line_variants("khennh8khennh8"),
+            Some(vec![
+                ("feyh8feyh8".into(), "feyhfeyh".into()),
+                ("fey8feyh8".into(), "feyfeyh".into()),
+                ("feyh8fey8".into(), "feyhfey".into()),
+                ("fey8fey8".into(), "feyfey".into()),
+            ])
+        );
+        assert_eq!(
+            encode_tl_num_line_variants("tai5gi2"),
+            Some(vec![("tj5gi2".into(), "tjgi".into())])
+        );
+
+        assert_eq!(
+            sh_num_syllable_ends_variants_from_tl("honnh"),
+            Some(vec![("hoyh4".into(), vec![5]), ("hoy4".into(), vec![4]),])
+        );
+        assert_eq!(
+            sh_num_syllable_ends_variants_from_tl("khe\u{030d}nnh-khe\u{030d}nnh"),
+            Some(vec![
+                ("feyh8feyh8".into(), vec![5, 10]),
+                ("fey8feyh8".into(), vec![4, 9]),
+                ("feyh8fey8".into(), vec![5, 9]),
+                ("fey8fey8".into(), vec![4, 8]),
+            ])
+        );
+        assert_eq!(
+            sh_notone_variants_from_tl("huann-hí"),
+            Some(vec!["hzyhi".into()])
+        );
+        assert_eq!(
+            sh_notone_variants_from_tl("honnh"),
+            Some(vec!["hoyh".into(), "hoy".into()])
+        );
     }
 }

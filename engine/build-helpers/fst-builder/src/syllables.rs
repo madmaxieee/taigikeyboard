@@ -257,13 +257,18 @@ fn ingest_family(
                             keys.push(format!("{}{}", prefix, toneless));
                         }
                     }
-                    // Emit Sok-phah (`sh:`) keys alongside `tl:` (D6a: strict o/oo, no oonn alias).
+                    // Emit Sok-phah (`sh:`) keys alongside `tl:` (D6a: strict o/oo, no oonn alias;
+                    // D1 Option A: emit both primary `yh` and short alias `y` for `-nnh`).
                     if matches!(family, Family::Tl) {
                         if let Some(sh_toneless) = encode_tl_syllable(&canonical_toneless, "") {
-                            sh_valid_syllables += 1;
-                            keys.push(format!("sh:{sh_toneless}"));
-                            if !tone.is_empty() {
-                                keys.push(format!("sh:{sh_toneless}{tone}"));
+                            let sh_spellings = std::iter::once(sh_toneless.clone())
+                                .chain(phonetics::sh_nnh_short_alias(&sh_toneless));
+                            for spelling in sh_spellings {
+                                sh_valid_syllables += 1;
+                                keys.push(format!("sh:{spelling}"));
+                                if !tone.is_empty() {
+                                    keys.push(format!("sh:{spelling}{tone}"));
+                                }
                             }
                         }
                     }
@@ -596,7 +601,7 @@ mod tests {
     fn run_build_succeeds_with_minimal_triple_input() {
         // Sanity: tiny well-formed triple input writes an FST containing
         // all three families' canonical pairs.
-        let tl = write_temp("tl-ok", "tai5\n");
+        let tl = write_temp("tl-ok", "tai5\nhonnh4\n");
         let poj = write_temp("poj-ok", "chit8\n");
         // TPS `ㄐㄧˋ` (tsi2-shape with tone-2) — pre-canonicalized one
         // syllable per line per C-0 contract.
@@ -609,17 +614,23 @@ mod tests {
             tps.to_str().unwrap(),
         )
         .expect("triple build should succeed");
-        assert_eq!(stats.tl_lines_in, 1);
+        assert_eq!(stats.tl_lines_in, 2);
         assert_eq!(stats.poj_lines_in, 1);
         assert_eq!(stats.tps_lines_in, 1);
-        // tl: 2 keys (tai, tai5), sh: 2 (tj, tj5), poj: 2 (chit, chit8), tps: 2 (toneless, +tone) → 8 distinct.
-        assert_eq!(stats.distinct_keys_out, 8);
+        // tl: 6 (tai, tai5, honnh, honnh4, plus nasal-oo alias hoonnh, hoonnh4),
+        // sh: 6 (tj, tj5, hoyh, hoyh4, hoy, hoy4), poj: 2 (chit, chit8),
+        // tps: 2 (toneless, +tone) → 16 distinct.
+        assert_eq!(stats.distinct_keys_out, 16);
         let bytes = std::fs::read(&out).expect("read out");
         let set = fst::Set::new(bytes).expect("parse fst");
         assert!(set.contains(b"tl:tai"));
         assert!(set.contains(b"tl:tai5"));
         assert!(set.contains(b"sh:tj"));
         assert!(set.contains(b"sh:tj5"));
+        assert!(set.contains(b"sh:hoyh"));
+        assert!(set.contains(b"sh:hoyh4"));
+        assert!(set.contains(b"sh:hoy"));
+        assert!(set.contains(b"sh:hoy4"));
         assert!(set.contains(b"poj:chit"));
         assert!(set.contains(b"poj:chit8"));
         assert!(set.contains("tps:\u{3110}\u{3127}".as_bytes()));

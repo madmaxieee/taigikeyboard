@@ -276,11 +276,16 @@ fn push_tps_family(keys: &mut Vec<CustomSearchKey>, tl: &str) {
 
 fn push_sh_family(keys: &mut Vec<CustomSearchKey>, tl: &str) {
     // Sok-phah has no abbreviation keys (spec § Scope).
-    if let Some((sh_num, _)) = crate::shorthand::sh_num_syllable_ends_from_tl(tl) {
-        push_key(keys, KeyFamily::Sh, FORM_NUM, sh_num);
+    // D1 Option A: emit primary `yh` plus per-syllable short alias `y` for `-nnh`.
+    if let Some(variants) = crate::shorthand::sh_num_syllable_ends_variants_from_tl(tl) {
+        for (sh_num, _) in variants {
+            push_key(keys, KeyFamily::Sh, FORM_NUM, sh_num);
+        }
     }
-    if let Some(sh_notone) = crate::shorthand::sh_notone_from_tl(tl) {
-        push_key(keys, KeyFamily::Sh, FORM_NOTONE, sh_notone);
+    if let Some(variants) = crate::shorthand::sh_notone_variants_from_tl(tl) {
+        for sh_notone in variants {
+            push_key(keys, KeyFamily::Sh, FORM_NOTONE, sh_notone);
+        }
     }
 }
 
@@ -734,5 +739,19 @@ mod tests {
             "ㄉㆤㆭˋ"
         );
         assert_eq!(custom_display_roman("téng", InputMode::Poj, true), "téng");
+    }
+
+    #[test]
+    fn custom_search_keys_emit_sh_nnh_yh_and_y_variants() {
+        let keys = derive_custom_search_keys("honnh");
+        let sh_keys: Vec<(&str, &str)> = keys
+            .iter()
+            .filter(|k| k.family == "sh")
+            .map(|k| (k.form, k.key.as_str()))
+            .collect();
+        assert!(sh_keys.contains(&("num", "hoyh4")), "{sh_keys:?}");
+        assert!(sh_keys.contains(&("num", "hoy4")), "{sh_keys:?}");
+        assert!(sh_keys.contains(&("notone", "hoyh")), "{sh_keys:?}");
+        assert!(sh_keys.contains(&("notone", "hoy")), "{sh_keys:?}");
     }
 }

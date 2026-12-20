@@ -222,8 +222,21 @@ impl<'a> SyllableReach<'a> {
                 Self::covering(matched_body, num, face == KeyFace::PojNotone)
             }
             face @ (KeyFace::ShNum | KeyFace::ShNotone) => {
-                let num = phonetics::sh_num_syllable_ends_from_tl(record_tl)?;
-                Self::covering(matched_body, num, face == KeyFace::ShNotone)
+                let toneless = face == KeyFace::ShNotone;
+                let mut fallback = None;
+                for variant in phonetics::sh_num_syllable_ends_variants_from_tl(record_tl)? {
+                    if let Some(ends) = Self::covering(matched_body, variant, toneless) {
+                        // Prefer an exact variant (`"hoy"` on `"honnh"` has ends `[3]`,
+                        // whereas `"hoyh"` also prefix-matches with ends `[4]`).
+                        if ends.last().copied() == Some(matched_body.len() as u32) {
+                            return Some(ends);
+                        }
+                        if fallback.is_none() {
+                            fallback = Some(ends);
+                        }
+                    }
+                }
+                fallback
             }
         }
     }
@@ -274,5 +287,27 @@ mod tests {
         let fused = fused_custom_typed_key("tps:ㄉㄞˊㆣㄧˋ");
         assert_eq!(custom_reach(&fused, "Tâi-gí 2"), CustomReach::Exact);
         assert_eq!(custom_reach(&fused, "Tâi-gí"), CustomReach::Exact);
+    }
+
+    #[test]
+    fn custom_reach_and_admits_handle_sh_nnh_yh_and_y_variants() {
+        for key in ["sh:hoy", "sh:hoy4", "sh:hoyh", "sh:hoyh4"] {
+            let fused = fused_custom_typed_key(key);
+            assert_eq!(custom_reach(&fused, "honnh"), CustomReach::Exact, "{key}");
+            let reach = SyllableReach::new(key).unwrap();
+            assert!(reach.admits(key, "honnh"), "{key}");
+        }
+        assert_eq!(
+            custom_reach(&fused_custom_typed_key("sh:feyvam"), "khennh-tham"),
+            CustomReach::Exact
+        );
+        assert_eq!(
+            custom_reach(&fused_custom_typed_key("sh:feyhvam"), "khennh-tham"),
+            CustomReach::Exact
+        );
+        assert_eq!(
+            custom_reach(&fused_custom_typed_key("sh:hoy"), "honnh-á"),
+            CustomReach::Unreached
+        );
     }
 }

@@ -1,7 +1,7 @@
 //! Lattice-edge lookups: the key an edge is fetched with, and the words /
 //! toneless bodies every edge offers.
 
-use crate::shadow::{custom_toneless_key, strip_tones_for_mode};
+use crate::shadow::{custom_toneless_keys, strip_tones_for_mode};
 use lexicon::{homophone_words_for_key, ConsumedSpan, ContinuousFetchCtx};
 
 /// The rows `map` ([`edge_key_map`]) holds under an edge's `key` that `admits`
@@ -39,23 +39,25 @@ pub(super) fn rows_for_edge<'a, T>(
 /// a row that ends no syllable where the user closed one.
 pub(super) fn edge_key_map<'a, T>(
     rows: &'a [T],
-    key_of: impl Fn(&T) -> Option<String>,
+    keys_of: impl Fn(&T) -> Vec<String>,
 ) -> std::collections::HashMap<String, Vec<&'a T>> {
     let mut map: std::collections::HashMap<String, Vec<&'a T>> =
         std::collections::HashMap::with_capacity(rows.len());
     for row in rows {
-        if let Some(key) = key_of(row) {
+        for key in keys_of(row) {
             let mut register = |key: &str| {
                 map.entry(phonetics::fold_tps_ambiguity(key))
                     .or_default()
                     .push(row);
             };
-            if let Some(alias) = phonetics::nasal_oo_alias_spelling(&key) {
-                register(&alias);
-            }
-            let or_variant = phonetics::tps_notone_or_variant(&key);
-            if !or_variant.is_empty() {
-                register(&or_variant);
+            if !key.starts_with(phonetics::KeyFamily::Sh.prefix()) {
+                if let Some(alias) = phonetics::nasal_oo_alias_spelling(&key) {
+                    register(&alias);
+                }
+                let or_variant = phonetics::tps_notone_or_variant(&key);
+                if !or_variant.is_empty() {
+                    register(&or_variant);
+                }
             }
             register(&key);
         }
@@ -72,13 +74,13 @@ pub(super) fn edge_key_map<'a, T>(
 /// Bopomofo face, through the derivation `learned_phrases.db` files its
 /// `tps:notone` key with (`custom_tps_reading`), so the row the store
 /// returns for an edge lands on that edge.
-pub(super) fn learned_edge_key(canonical_tl: &str, mode: phonetics::InputMode) -> Option<String> {
+pub(super) fn learned_edge_keys(canonical_tl: &str, mode: phonetics::InputMode) -> Vec<String> {
     match mode {
-        phonetics::InputMode::Poj => custom_toneless_key(
+        phonetics::InputMode::Poj => custom_toneless_keys(
             &phonetics::api::tl_display_to_poj_display(canonical_tl),
             mode,
         ),
-        _ => custom_toneless_key(canonical_tl, mode),
+        _ => custom_toneless_keys(canonical_tl, mode),
     }
 }
 

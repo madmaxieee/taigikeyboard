@@ -53,7 +53,6 @@ fn continuous_sokphah_core_nasals_dialectals_and_boundaries() {
         ("mm", "毋"),
         ("dd", "黃"),
         ("gd", "用"),
-        ("hohy", "乎"),
         ("qu", "妖"),
         ("zi", "歪"),
     ] {
@@ -63,6 +62,32 @@ fn continuous_sokphah_core_nasals_dialectals_and_boundaries() {
             "{raw}: expected {expected}; got {cells:?}"
         );
     }
+
+    // D1 Option A: `-nnh` primary `yh` plus short alias `y`.
+    for raw in ["hoy", "hoy4", "hoyh", "hoyh4"] {
+        let cells = fetch_sh(raw, false);
+        assert!(
+            has_hanji(&cells, "乎"),
+            "{raw}: expected 乎 (honnh); got {cells:?}"
+        );
+    }
+    let hoy5_cells = fetch_sh("hoy5", false);
+    assert!(
+        !has_hanji(&hoy5_cells, "乎"),
+        "hoy5 must not surface honnh (乎); got {hoy5_cells:?}"
+    );
+    let hoy_cells = fetch_sh("hoy", false);
+    assert!(
+        hoy_cells
+            .iter()
+            .any(|c| c.1.contains("nn") && !c.1.contains("nnh")),
+        "hoy should also surface -nn candidates alongside honnh; got {hoy_cells:?}"
+    );
+    let hzyhi_cells = fetch_sh("hzyhi", false);
+    assert!(
+        has_hanji(&hzyhi_cells, "歡喜"),
+        "hzyhi should surface 歡喜; got {hzyhi_cells:?}"
+    );
 
     // Explicit dialectal `<v>+r` resolves without panicking or dropping lookup.
     let er_cells = fetch_sh("er", false);
@@ -142,6 +167,15 @@ fn d7a_raw_preedit_vs_d7b_design_x_commit_raw_and_punctuation() {
         ("xik5", &poj_cfg, "phêk"),
         ("tj5-xik5", &tl_cfg, "tâi-phîk"),
         ("str", &tl_cfg, "str"),
+        ("hoy", &tl_cfg, "honn"),
+        ("hoy4", &tl_cfg, "honnh"),
+        ("hoy8", &tl_cfg, "ho\u{030d}nnh"),
+        ("hoyh", &tl_cfg, "honnh"),
+        ("hoyh4", &tl_cfg, "honnh"),
+        ("hoyh8", &tl_cfg, "ho\u{030d}nnh"),
+        ("hzyhi", &poj_cfg, "hoa\u{207f}hi"),
+        ("sqyhb", &poj_cfg, "sia\u{207f}hoe"),
+        ("HzyHi", &tl_cfg, "HuannHi"),
     ] {
         let mut engine = Engine::new();
         let start = engine.apply(Intent::Start { text: raw.into() }, cfg);
@@ -211,4 +245,23 @@ fn custom_and_learned_rows_surface_under_sokphah() {
         has_hanji(&learned_cells, "學過台語"),
         "learned entry should surface under sh tjgi; got {learned_cells:?}"
     );
+
+    // D1 Option A: custom -nnh entries surface under both `y` and `yh` (toneless and toned).
+    for query in ["hoy", "hoyh", "hoy4", "hoyh4"] {
+        let nnh_custom = fetch_cells(
+            &sh_config(false),
+            query,
+            Fetch {
+                custom: vec![CustomEntry {
+                    roman: "honnh".into(),
+                    hanji: Some("呼呼自訂".into()),
+                }],
+                ..Default::default()
+            },
+        );
+        assert!(
+            has_hanji(&nnh_custom, "呼呼自訂"),
+            "custom honnh should surface under sh {query}; got {nnh_custom:?}"
+        );
+    }
 }

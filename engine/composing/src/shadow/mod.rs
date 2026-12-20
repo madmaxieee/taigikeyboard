@@ -11,8 +11,8 @@ mod lattice;
 
 pub(crate) use keys::{
     abbrev_query, build_continuous_keys, build_partial_prefix_key, custom_toneless_key,
-    greedy_longest_syllabification, oov_reading_barriers, span_key, span_min_syllable_count,
-    whole_buffer_tone_pin, ContinuousKeys, SpanKey,
+    custom_toneless_keys, greedy_longest_syllabification, oov_reading_barriers, span_key,
+    span_min_syllable_count, whole_buffer_tone_pin, ContinuousKeys, SpanKey,
 };
 pub(crate) use lattice::{build_shadow_lattice_with_barriers, ShadowLattice};
 

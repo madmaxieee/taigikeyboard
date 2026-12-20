@@ -164,8 +164,10 @@ pub(super) fn tps_matched_body(reading: &str, body: &str) -> Option<String> {
 }
 
 fn matches_continuous_sh_toneless_key(key: &str, record_tl: &str) -> bool {
-    toneless_body(key, KeyFamily::Sh.prefix())
-        .is_none_or(|body| KeyFamily::Sh.toneless_face(record_tl) == body)
+    toneless_body(key, KeyFamily::Sh.prefix()).is_none_or(|body| {
+        phonetics::sh_notone_variants_from_tl(record_tl)
+            .is_some_and(|variants| variants.iter().any(|v| v == body))
+    })
 }
 
 /// Select the toneless-key guard by FST key family. Production span-local
@@ -221,8 +223,10 @@ pub(super) fn matches_continuous_toneless_prefix_key(key: &str, record_tl: &str)
 }
 
 fn matches_continuous_sh_toneless_prefix_key(key: &str, record_tl: &str) -> bool {
-    toneless_body(key, KeyFamily::Sh.prefix())
-        .is_none_or(|body| KeyFamily::Sh.toneless_face(record_tl).starts_with(body))
+    toneless_body(key, KeyFamily::Sh.prefix()).is_none_or(|body| {
+        phonetics::sh_notone_variants_from_tl(record_tl)
+            .is_some_and(|variants| variants.iter().any(|v| v.starts_with(body)))
+    })
 }
 
 fn matches_continuous_tl_toneless_prefix_key(key: &str, record_tl: &str) -> bool {
@@ -612,5 +616,26 @@ mod nasal_oo_alias_face_tests {
     fn leaves_a_cross_seam_face_alone() {
         assert!(matches_continuous_toneless_key("tl:loonng", "lóo-nn̄g"));
         assert!(!matches_continuous_toneless_key("tl:lonng", "lóo-nn̄g"));
+    }
+
+    #[test]
+    fn sh_toneless_and_prefix_guards_accept_nnh_yh_and_y_variants() {
+        assert!(matches_continuous_toneless_key("sh:hoy", "honnh"));
+        assert!(matches_continuous_toneless_key("sh:hoyh", "honnh"));
+        assert!(matches_continuous_toneless_key("sh:hoy", "honn"));
+        assert!(!matches_continuous_toneless_key("sh:hoyh", "honn"));
+        assert!(matches_continuous_toneless_prefix_key(
+            "sh:feyv",
+            "khennh-tham"
+        ));
+        assert!(matches_continuous_toneless_prefix_key(
+            "sh:feyhv",
+            "khennh-tham"
+        ));
+        assert!(!matches_continuous_toneless_key("sh:hzyi", "huann-hí"));
+        assert!(!matches_continuous_toneless_prefix_key(
+            "sh:hzyi",
+            "huann-hí"
+        ));
     }
 }

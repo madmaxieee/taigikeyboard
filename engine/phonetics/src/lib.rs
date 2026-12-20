@@ -55,8 +55,10 @@ pub use normalization::{
 };
 pub use poj::to_poj;
 pub use shorthand::{
-    decode_sh_buffer, decode_sh_syllable, encode_tl_num_line, encode_tl_syllable, recase_sh_roman,
-    sh_canonical_tl_from_raw, sh_notone_from_tl, sh_num_syllable_ends_from_tl,
+    decode_sh_buffer, decode_sh_syllable, encode_tl_num_line, encode_tl_num_line_variants,
+    encode_tl_syllable, recase_sh_roman, sh_canonical_tl_from_raw, sh_nnh_short_alias,
+    sh_notone_from_tl, sh_notone_variants_from_tl, sh_num_syllable_ends_from_tl,
+    sh_num_syllable_ends_variants_from_tl,
 };
 pub use syllable::{
     canonicalize_poj_syllable, canonicalize_syllable, is_stop_coda, is_valid_syllable,

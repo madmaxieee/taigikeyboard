@@ -43,7 +43,7 @@ Nasalization (`-nn`, `-nnh`) is mutually exclusive with `-m, -n, -ng, -p, -t, -k
 | Nasal stops (3) | `-ng`, `-n`, `-m` | 45,462 / 43,485 / 13,610 | 1,892,092 / 1,871,785 / 489,744 | Only after monophthongs and `ia, io, ua, ir, er` |
 | Checked stops (4) | `-h`, `-k`, `-t`, `-p` | 22,256 / 17,378 / 16,103 / 6,526 | 1,287,758 / 652,985 / 762,530 / 215,078 | `-h` attaches to almost all cores; `-p/-t/-k` mirror `-m/-n/-ng` |
 | Nasalization (1) | `-nn` | 26,139 | 969,773 | Coda-only key (never an initial or vowel) |
-| Nasalized checked (composed) | `-nnh` | 182 | 5,842 | Typed as `<h> + <nn>` (see Decision **D1**) |
+| Nasalized checked (composed) | `-nnh` | 182 | 5,842 | Primary `yh` (`<nn> + <h>`) + per-syllable short alias `y` (see Decision **D1**) |
 
 ### Vowel Clusters (韻頭 + 韻腹 + offglides) — 27 non-syllabic cores across 3 tiers
 
@@ -106,10 +106,20 @@ oi     | 0+  | 0+  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |
 
 ## Decided
 
-### D1 — Nasalized checked `-nnh` is typed `<h> + <nn>`
+### D1 — Nasalized checked `-nnh` is `yh` (primary) with per-syllable `y` alias (Option A)
 
-- **Choice**: Compose `-nnh` (182 dictionary entries) as `<h> + <nn>` (e.g. `honnh` → `h` + `o` + `h` + `<nn>`, matching POJ `hohⁿ`), keeping `<nn>` as a single **coda-only** key.
-- **Why**: In `dictionary/output/dictionary.csv`, **950 words** have coda `-nn` followed immediately by initial `h-` (e.g. `歡喜 huann-hí`, `啥貨 siánn-huè`). Typing `<nn> + <h>` would collide with all 950; because `<nn>` is coda-only (never an initial or vowel), `<h><nn>` can never start a new syllable and introduces zero cross-syllable collisions.
+- **Choice**: Revise D1 from backwards `hy` to **primary `-nnh = yh`** (matching TL order `<nn> + <h>`, e.g. `honnh` → `h` + `o` + `y` + `h`) **plus per-syllable shorter alias `y`** (`<nn>`), keeping `y` as a single **coda-only** key.
+  - **Normal composing / candidates**: typing `hoy` surfaces both `honn` and `honnh` (ranked by frequency); typing `hoy4` / `hoy8` surfaces `honnh` only (`0.00%` real toned collisions because `-nn` takes tones `1,2,3,5,6,7,9` while `-nnh` takes only `4,8`); typing `hoyh` / `hoyh4` / `hoyh8` narrows explicitly to `honnh` only.
+  - **`Shift+Enter` (`decode_sh_buffer`, Design X)**: `hoy` → `honn`, `hoy4` / `hoy8` → `honnh` / `ho̍nnh` (checked tone `4`/`8` promotes `-nn` to `-nnh` when present in `TL_FINALS`), `hoyh` / `hoyh4` / `hoyh8` → `honnh` / `honnh` / `ho̍nnh`, and the DP tie-breaker `(unparseable_chars, syllable_count, nnh_count)` keeps `hzyhi` (`歡喜`) as `huann-hi` / `hoaⁿhi` rather than `huannh-i`.
+- **Benchmark (full E1–E3 harness, 15,523 clauses)**:
+
+| Variant | Corp ks/syl | Dict Coll (notone / toned) | Clause DAG mean | Viterbi Words / Clauses |
+|---|---:|---:|---:|---:|
+| `D5_hy` (old D1) | 2.307 | 0.64% / 0.00% | 30.84 | 99.10% / 95.25% |
+| `D5_yh` (`-nnh = yh`) | 2.307 | 0.64% / 0.00% | 30.91 (+0.07) | 99.10% / 95.24% (−0.01 pp) |
+| `D5_y` (`-nnh = y`) | 2.306 | 0.70% / 0.00% | 30.94 (+0.10) | 99.10% / 95.25% (tie) |
+
+- **Why Option A**: Backwards `hy` is hard to remember; only **172** rows in `dictionary.csv` contain `-nnh` (46 single-syllable, 126 multi-syllable), so dual-emitting `yh` + `y` adds only ~344 FST entries out of ~338k (~0.1%). `D5_y` adds 17 single-syllable and 32 multi-syllable toneless `-nn`/`-nnh` overlaps (intended so `hoy` surfaces `honnh`) with **0** real toned collisions. Adding `nnh_count` as the 3rd DP tie-breaker fixes 918/940 toneless `nn + h` words (`hzyhi` → `huann-hi`, `sqyhb` → `siann-hue`, `feyhvam` → `khennh-tham`) with 0/940 and 0/172 errors when toned or hyphenated.
 
 ### D2 — Syllabic `m` and `ng` reuse shared consonant keys via double-tap
 
@@ -161,7 +171,7 @@ oi     | 0+  | 0+  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |
   - **Pure-V (7)**: `a, e, i, o, u, q=ia, z=ua`
   - **Dual `I+V` (7)**: `b:b/ue, f:kh/iu, g:g/io, j:j/ai, v:th/ui, w:tsh/au, x:ph/oo`
   - **Dual `I+C` (7)**: `d:ng, h, k, m, n, p, t`
-  - **Pure-I (3)**: `c:ts, l, s` · **Pure-C (1)**: `y:nn` (`nnh = hy`) · **Dialectal mod (1)**: `r`
+  - **Pure-I (3)**: `c:ts, l, s` · **Pure-C (1)**: `y:nn` (`nnh = yh / y`, see **D1**) · **Dialectal mod (1)**: `r`
   - **Dropped 2-key core (2)**: `iau = qu`, `uai = zi`
   - **Dialectal 2-key (11, all `<v>+r`)**: `ir=ir, er=er, or=or, ior=gr, ioo=xr, ere=br, ee=ar, iri=ur, ie=qr, iai=jr, oi=vr`
 - **Metrics (vs `TL_BASELINE`)**: `2.384` `dict_w` / `2.307` corpus ks/syl (**−25.5%** vs `3.096`), `0.64% / 0.00%` dict collisions (vs `1.23% / 0.00%`), `30.8` clause DAG mean (vs `530.6`), **`99.10% / 95.25%`** Viterbi exact words/clauses (**+6.84 pp** over TL's `88.41%`), `40.38%` home row, **`55.00%`** hand alternation (vs `54.49%`), `7.75%` NR-SFB, **`1.89%`** repeat-key (vs `4.55%`), **`9.63%`** total SFB (**−2.02 pp** vs `11.65%`), `8.67%` scissor, **`12.05%`** toned total SFB (vs `12.69%`).
@@ -194,7 +204,7 @@ oi     | 0+  | 0+  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |  ·  |
 
 ### D8 — FST / lookup architecture (Option A)
 
-- **Choice**: Add a new `sh:` key family (`sh:<sh_num>` + `sh:<sh_notone>`, no `-abbrev:`, no `oonn` alias) directly to `dictionary.fst` (~338k entries, +~2.7 MB on top of the current 15.0 MB; mmap'd read-only on native platforms) and `syllables.fst` (+~4 KB).
+- **Choice**: Add a new `sh:` key family (`sh:<sh_num>` + `sh:<sh_notone>`, no `-abbrev:`, no `oonn` alias, plus `-nnh` `yh`/`y` dual-emit adding ~344 entries per **D1**) directly to `dictionary.fst` (~338k entries, +~2.7 MB on top of the current 15.0 MB; mmap'd read-only on native platforms) and `syllables.fst` (+~4 KB).
 - **Why**:
   - Single-syllable D5 encoding is a verified **1-to-1 bijection** (1,177/1,177 toneless, 3,790/3,790 toned, 0 collisions).
   - Reuses `PrefixIndex`, the BFS syllabifier (`engine/composing/src/syllabifier/tl.rs`), §52/§55 barriers, walker, and `typed_syllable_walk` directly; custom dictionary and learned phrases encode on the fly via a shared Rust `phonetics::shorthand` module.
@@ -300,7 +310,7 @@ Measured over **169,763/169,767** parsed rows in `dictionary/output/dictionary.c
 
 ## Experiment Results (E4–E5) & Alternatives Considered
 
-Physical ANSI QWERTY ergonomics measured over all **15,523** running-text clauses in `corpus/taigi-typing/exampleSentences.js` (toneless and toned). All 14v/13v candidates enforced `V ∩ C = ∅`, `3A` syllabic nasals, `nnh = h + <nn>`, and `0.00%` toned dictionary collisions.
+Physical ANSI QWERTY ergonomics measured over all **15,523** running-text clauses in `corpus/taigi-typing/exampleSentences.js` (toneless and toned). All 14v/13v candidates enforced `V ∩ C = ∅`, `3A` syllabic nasals, `nnh = h + <nn>` (originally `hy` in E4; revised to `yh` / `y` Option A in **D1**), and `0.00%` toned dictionary collisions.
 
 | Candidate | Corp ks/syl | Coll (n / t) | Clause DAG mean | Vit W / C | Home% | Alt% | NR-SFB% | TotSFB% | Toned TotSFB% | Status / Notes |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|

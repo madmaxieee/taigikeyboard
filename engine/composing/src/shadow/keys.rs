@@ -1010,6 +1010,26 @@ pub(crate) fn custom_toneless_key(roman: &str, mode: InputMode) -> Option<String
     Some(format!("{prefix}{toneless}"))
 }
 
+/// All toneless walker edge keys for a stored custom/learned reading in `mode`.
+/// For `InputMode::Sh`, returns primary (`yh`) plus `-nnh` short-alias (`y`)
+/// variants (`D1` Option A); for all other modes, delegates to [`custom_toneless_key`].
+pub(crate) fn custom_toneless_keys(roman: &str, mode: InputMode) -> Vec<String> {
+    if mode != InputMode::Sh {
+        return custom_toneless_key(roman, mode).into_iter().collect();
+    }
+    let Some(variants) =
+        phonetics::sh_notone_variants_from_tl(&phonetics::api::custom_search_reading(roman))
+    else {
+        return Vec::new();
+    };
+    let prefix = KeyFamily::Sh.prefix();
+    variants
+        .into_iter()
+        .filter(|body| !body.is_empty() && body.bytes().all(|b| b.is_ascii_lowercase()))
+        .map(|body| format!("{prefix}{body}"))
+        .collect()
+}
+
 /// v3.5.8 Phase 9 Item 10 / v3.5.9 B-2 + D Fork 7b — partial-prefix
 /// mode-aware key builder. Runs the same [`fused_shadow`] →
 /// [`fst_body_for_span`] chain (mode-aware tone strip since v3.5.9 D / C-3b:
