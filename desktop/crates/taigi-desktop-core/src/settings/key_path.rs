@@ -71,6 +71,7 @@ pub fn key_path_settings() -> Vec<KeyPathSetting> {
         keys::IS_TPS_AC_SYLLABIC_NG_BEFORE_TONE_ENABLED,
         keys::IS_TPS_AC_NASALIZED_DIPHTHONG_ENABLED,
         keys::IS_TPS_AC_TONE_EIGHT_DOT_ENABLED,
+        keys::IS_SOKPHAH_ENABLED,
         keys::IS_CUSTOM_DICT_ENABLED,
         keys::IS_KAUTIAN_ENABLED,
     ]

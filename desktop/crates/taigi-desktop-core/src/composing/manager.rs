@@ -20,7 +20,7 @@ use crate::engine::{
     self, CommitContinuousArgs, ComposingTransition, ContinuousCandidate, Effect, RequestStamp,
 };
 use crate::keys::{CaretDirection, ComposingState};
-use crate::settings::{EngineSettings, InputMode, SettingsProvider};
+use crate::settings::{keys, EngineSettings, InputMode, SettingsDocument, SettingsProvider};
 
 /// Writes the engine's document effects into the client that is currently
 /// focused. Next-word handshakes never reach it: the engine applies them in the
@@ -65,11 +65,11 @@ pub struct ComposingManager {
     /// the candidate window lists the word before it, so the macOS window
     /// anchors there (`taigi-macos-ffi` `RecordingSurface::finish`).
     display_caret_utf16: u32,
-    /// The input mode the composition in flight began under; `None` while
-    /// idle. A switch across TPS changes the raw buffer's alphabet, so the
-    /// composition it leaves behind cannot take the new mode's keys
+    /// The `(input_mode, is_sokphah_enabled)` the composition in flight began
+    /// under; `None` while idle. A switch across buffer-alphabet families
+    /// (full romanization, Sok-phah, TPS) leaves the composition behind
     /// (`is_left_by_mode_change`).
-    composition_input_mode: Option<InputMode>,
+    composition_mode: Option<(InputMode, bool)>,
     /// The settings the preedit on screen was last written under; `None`
     /// while idle. A TPS composition is listed, picked from and committed
     /// under them (`composition_settings`): the Hanji the preedit shows is
@@ -101,7 +101,7 @@ impl ComposingManager {
             raw_input: String::new(),
             display_text: String::new(),
             display_caret_utf16: 0,
-            composition_input_mode: None,
+            composition_mode: None,
             preedit_settings: None,
             settings,
             next_word,
@@ -163,15 +163,23 @@ impl ComposingManager {
         self.settings.current().engine_settings()
     }
 
-    /// Whether the composition in flight was typed on the other side of TPS
-    /// from `mode`, the mode in force — glyphs under a romanization, or a
-    /// romanization under TPS — after a switch that did not end it. The next
-    /// key commits it first (`commit_composition_left_by_mode_change`).
-    /// `mode` comes from the caller's own settings snapshot, the one the key
-    /// is read under.
-    pub fn is_left_by_mode_change(&self, mode: InputMode) -> bool {
-        self.composition_input_mode
-            .is_some_and(|typed_in| typed_in.crosses_tps(mode))
+    /// Whether the composition in flight was typed in a different
+    /// buffer-alphabet family than `settings` (full romanization, Sok-phah,
+    /// or TPS) after a switch that did not end it. The next key commits it
+    /// first (`commit_composition_left_by_mode_change`). TL ↔ POJ stays in
+    /// the same family both with and without Sok-phah.
+    pub fn is_left_by_mode_change(&self, settings: &SettingsDocument) -> bool {
+        let family = |mode: InputMode, is_sokphah: bool| match (mode, is_sokphah) {
+            (InputMode::Tps, _) => 1,
+            (_, true) => 2,
+            (_, false) => 0,
+        };
+        let target = family(
+            settings.choice(&keys::INPUT_MODE),
+            settings.is_typing_sokphah(),
+        );
+        self.composition_mode
+            .is_some_and(|(typed_in, was_sokphah)| family(typed_in, was_sokphah) != target)
     }
 
     // Session lifecycle
@@ -399,7 +407,7 @@ impl ComposingManager {
     /// Whether the composition in flight was begun under TPS — the one
     /// answer to "is this a TPS composition", whatever mode is in force now.
     pub fn is_tps_composition(&self) -> bool {
-        self.composition_input_mode == Some(InputMode::Tps)
+        matches!(self.composition_mode, Some((InputMode::Tps, _)))
     }
 
     /// The settings a request that reads or ends the composition on screen
@@ -437,7 +445,7 @@ impl ComposingManager {
         let Some(fetched) = engine::fetch_at_pos(&settings, self.stamp()) else {
             return CandidateFetchOutcome::Unavailable;
         };
-        self.mirror(&fetched.transition, settings.input_mode);
+        self.mirror(&fetched.transition, &settings);
         match fetched.candidates {
             Some(candidates) => CandidateFetchOutcome::Found(candidates),
             None => CandidateFetchOutcome::NotComposing,
@@ -551,7 +559,7 @@ impl ComposingManager {
         executor: &mut dyn ComposingEffectExecutor,
     ) {
         let Some(transition) = transition else { return };
-        self.mirror(&transition, settings.input_mode);
+        self.mirror(&transition, settings);
         let writes_preedit = transition
             .effects
             .iter()
@@ -581,17 +589,19 @@ impl ComposingManager {
     /// Updates the mirror from an engine answer, without performing anything.
     /// The read paths use this directly: a fetch response still carries the
     /// authoritative composition state.
-    /// `input_mode` is the mode of the snapshot the caller already holds;
-    /// it is recorded only when a composition begins.
-    fn mirror(&mut self, transition: &ComposingTransition, input_mode: InputMode) {
+    /// `settings` is the snapshot the caller already holds; its mode pair is
+    /// recorded only when a composition begins.
+    fn mirror(&mut self, transition: &ComposingTransition, settings: &EngineSettings) {
         self.is_composing = transition.is_composing;
         self.raw_input = transition.raw_input.clone();
         self.display_text = transition.display_text.clone();
         self.display_caret_utf16 = transition.caret_utf16;
         if transition.is_composing {
-            self.composition_input_mode = self.composition_input_mode.or(Some(input_mode));
+            self.composition_mode = self
+                .composition_mode
+                .or(Some((settings.input_mode, settings.is_sokphah_enabled)));
         } else {
-            self.composition_input_mode = None;
+            self.composition_mode = None;
             self.preedit_settings = None;
         }
     }
@@ -601,7 +611,7 @@ impl ComposingManager {
         self.raw_input.clear();
         self.display_text.clear();
         self.display_caret_utf16 = 0;
-        self.composition_input_mode = None;
+        self.composition_mode = None;
         self.preedit_settings = None;
     }
 }

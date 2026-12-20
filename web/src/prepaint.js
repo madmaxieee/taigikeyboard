@@ -32,7 +32,8 @@ try {
     root.dataset.tpsKeyboard = "";
   }
   if (
-    stored?.values?.inputMode === "sh" &&
+    stored?.values?.inputMode !== "tps" &&
+    stored?.values?.sokphahEnabled === true &&
     stored?.values?.sokphahKeyboardShown === true
   ) {
     root.dataset.sokphahKeyboard = "";

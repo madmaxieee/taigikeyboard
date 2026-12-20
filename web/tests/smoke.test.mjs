@@ -185,13 +185,16 @@ test("a measure that throws leaves the list paged, the session alive", () => {
 });
 
 test("sok-phah typing, D11 passive/focused cycle, OOV Shift+Enter, POJ output, and mini keyboard", () => {
-  session.setSettings(JSON.stringify({ values: { inputMode: "sh" } }));
+  session.setSettings(JSON.stringify({ values: { sokphahEnabled: true } }));
   try {
     const rows = JSON.parse(session.sokphahKeyboardRows());
     assert.deepEqual(
       rows.map((/** @type {{ caps: unknown[] }} */ row) => row.caps.length),
       [10, 10, 9, 7],
     );
+
+    const tlLine = JSON.parse(session.modeLine());
+    assert.equal(tlLine.script, "Tâi-lô · Sok-phah");
 
     // Passive live window hides slot labels, keeps cursorVisible: true, and digits type tones.
     const replies = type(session, "tj5zn5");
@@ -225,9 +228,18 @@ test("sok-phah typing, D11 passive/focused cycle, OOV Shift+Enter, POJ output, a
     const oovTl = press(session, "Enter", "Enter", { shift: true });
     assert.equal(lastOf(oovTl, "commit")?.text, "phîk");
 
+    // Ctrl+Alt+C (ToggleRomanization) flips TL -> POJ while keeping Sok-phah active.
+    const toggled = press(session, "c", "KeyC", { ctrl: true, alt: true });
+    assert.ok(toggled.settings);
+    const toggledValues = JSON.parse(toggled.settings).values;
+    assert.equal(toggledValues.inputMode, "poj");
+    assert.equal(toggledValues.sokphahEnabled, true);
+    const pojLine = JSON.parse(session.modeLine());
+    assert.equal(pojLine.script, "Pe̍h-ōe-jī · Sok-phah");
+
     session.setSettings(
       JSON.stringify({
-        values: { inputMode: "sh", lastRomanizationMode: "poj" },
+        values: { inputMode: "poj", sokphahEnabled: true },
       }),
     );
     type(session, "xik5");

@@ -447,7 +447,7 @@ fn commit_left_by_mode_change(
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     let is_left_by_mode_change = coordinator
         .manager_ref(token)
-        .is_some_and(|manager| manager.is_left_by_mode_change(settings.choice(&keys::INPUT_MODE)));
+        .is_some_and(|manager| manager.is_left_by_mode_change(settings));
     if !is_left_by_mode_change {
         return;
     }
@@ -579,7 +579,7 @@ pub fn sokphah_keyboard_press(
 ) -> Vec<Emit> {
     let settings = runtime.settings.current();
     let Some(intent) =
-        ComposingKeyIntent::sokphah_keyboard_press(key, settings.choice(&keys::INPUT_MODE))
+        ComposingKeyIntent::sokphah_keyboard_press(key, settings.is_typing_sokphah())
     else {
         return Vec::new();
     };

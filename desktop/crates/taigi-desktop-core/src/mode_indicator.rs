@@ -45,10 +45,6 @@ impl ModeIndicator {
             (InputMode::Tl, false) => Self::TlRomanization,
             (InputMode::Poj, true) => Self::PojHanji,
             (InputMode::Poj, false) => Self::PojRomanization,
-            (InputMode::SokPhah, true) if settings.prefer_poj_output => Self::PojHanji,
-            (InputMode::SokPhah, false) if settings.prefer_poj_output => Self::PojRomanization,
-            (InputMode::SokPhah, true) => Self::TlHanji,
-            (InputMode::SokPhah, false) => Self::TlRomanization,
         }
     }
 

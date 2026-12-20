@@ -329,7 +329,7 @@ fn commit_composition_left_by_mode_change(
     list: &mut CandidateSource,
     surface: &mut impl IntentSurface,
 ) -> bool {
-    if !manager.is_left_by_mode_change(settings.choice(&keys::INPUT_MODE)) {
+    if !manager.is_left_by_mode_change(settings) {
         return false;
     }
     surface.disarm_composing_swallow();
@@ -540,7 +540,7 @@ fn is_tps(settings: &SettingsDocument) -> bool {
 }
 
 fn is_sokphah(settings: &SettingsDocument) -> bool {
-    settings.choice(&keys::INPUT_MODE) == InputMode::SokPhah
+    settings.is_typing_sokphah()
 }
 
 /// Commits the candidate behind cell `cell`, in the cell's own script or

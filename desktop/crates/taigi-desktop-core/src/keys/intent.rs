@@ -244,7 +244,7 @@ impl ComposingKeyIntent {
     ) -> Self {
         let is_composing = state.is_composing();
         let is_hyphen_only = state.is_hyphen_only() && !is_showing_candidates;
-        let is_sokphah = bindings.input_mode == InputMode::SokPhah;
+        let is_sokphah = bindings.input_mode != InputMode::Tps && bindings.is_sokphah_enabled;
         let modifiers = key.modifiers;
 
         // Tier 0 — the caret inside the composition, on Ctrl+← / Ctrl+→
@@ -568,8 +568,8 @@ impl ComposingKeyIntent {
     /// A click on a cap of the on-screen Sok-phah mini keyboard: types that
     /// key directly into the composition (unfocusing any focused list),
     /// ignoring keys outside Sok-phah or off the 36-cap panel.
-    pub fn sokphah_keyboard_press(key: &str, input_mode: InputMode) -> Option<Self> {
-        if input_mode != InputMode::SokPhah {
+    pub fn sokphah_keyboard_press(key: &str, is_sokphah: bool) -> Option<Self> {
+        if !is_sokphah {
             return None;
         }
         let mut chars = key.chars();
@@ -2563,7 +2563,7 @@ mod tests {
     #[test]
     fn sokphah_passive_and_focused_candidate_cycle_matches_d11() {
         let mut bindings = ComposingKeyBindings::default();
-        bindings.input_mode = InputMode::SokPhah;
+        bindings.is_sokphah_enabled = true;
         bindings.tone_scheme = ToneInputScheme::Telex;
         let down = KeyEventSnapshot {
             navigation_key: Some(NavigationKey::DownArrow),

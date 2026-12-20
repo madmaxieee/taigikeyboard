@@ -5,40 +5,27 @@
 
 use super::choices::SettingChoice;
 
-/// What the user types: one of the two romanizations, TPS (方音符號), or
-/// Sok-phah (速拍), the shorthand input method
-/// (`docs/architecture/shorthand-input-roadmap.md`).
+/// What the user types: one of the two romanizations, or TPS (方音符號).
+/// Sok-phah (速拍) is an orthogonal toggle (`keys::IS_SOKPHAH_ENABLED`) over
+/// Tâi-lô / Pe̍h-ōe-jī (`docs/architecture/shorthand-input-roadmap.md` D12).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum InputMode {
     Tl,
     Poj,
     Tps,
-    SokPhah,
 }
 
 impl InputMode {
-    /// The romanization this mode is, or `None` for TPS and Sok-phah.
+    /// The romanization this mode is, or `None` for TPS.
     pub fn romanization(self) -> Option<Romanization> {
         match self {
             Self::Tl => Some(Romanization::Tl),
             Self::Poj => Some(Romanization::Poj),
-            Self::Tps | Self::SokPhah => None,
+            Self::Tps => None,
         }
     }
 
-    /// Whether a change from `self` to `other` crosses between buffer-alphabet
-    /// families (`Tl`/`Poj`, `Tps`, `SokPhah`), where a composition cannot
-    /// carry over.
-    pub(crate) fn crosses_tps(self, other: Self) -> bool {
-        let family = |mode: Self| match mode {
-            Self::Tl | Self::Poj => 0,
-            Self::Tps => 1,
-            Self::SokPhah => 2,
-        };
-        family(self) != family(other)
-    }
-
-    /// The `AppConfig.input_mode` wire spelling.
+    /// The `AppConfig.input_mode` wire spelling for non-Sok-phah requests.
     pub fn wire(self) -> &'static str {
         self.raw()
     }
@@ -51,14 +38,11 @@ impl InputMode {
             Self::Tl => StringKey::SettingsTlMode,
             Self::Poj => StringKey::SettingsPojMode,
             Self::Tps => StringKey::SettingsTpsMode,
-            Self::SokPhah => StringKey::SettingsSokPhahMode,
         }
     }
 }
 
 impl SettingChoice for InputMode {
-    /// Phase 1: Sok-phah is accepted by `from_raw` for web dogfood without
-    /// appearing in Windows/Linux desktop Settings pickers.
     const ALL: &'static [Self] = &[Self::Tl, Self::Poj, Self::Tps];
     const DEFAULT: Self = Self::Tl;
     fn raw(self) -> &'static str {
@@ -66,15 +50,7 @@ impl SettingChoice for InputMode {
             Self::Tl => "tl",
             Self::Poj => "poj",
             Self::Tps => "tps",
-            Self::SokPhah => "sh",
         }
-    }
-
-    fn from_raw(raw: &str) -> Option<Self> {
-        if raw == "sh" {
-            return Some(Self::SokPhah);
-        }
-        Self::ALL.iter().copied().find(|choice| choice.raw() == raw)
     }
 }
 
@@ -382,10 +358,11 @@ pub struct EngineSettings {
     /// default on every platform. macOS keeps a Swift twin of the default:
     /// `EngineSettings.swift` `isOutputBothScripts`.
     pub is_output_both_scripts: bool,
-    /// Whether Sok-phah (`InputMode::SokPhah`) renders romanization output in
-    /// POJ rather than TL — `AppConfig.prefer_poj_output` (D7c). Ignored by
-    /// the engine outside Sok-phah.
-    pub prefer_poj_output: bool,
+    /// Effective Sok-phah (速拍) shorthand toggle: active only when
+    /// `input_mode != InputMode::Tps` (`SettingsDocument::is_typing_sokphah`,
+    /// roadmap D12). `engine/bridge.rs` translates `(input_mode,
+    /// is_sokphah_enabled)` to wire `input_mode = "sh"` + `prefer_poj_output`.
+    pub is_sokphah_enabled: bool,
 }
 
 impl EngineSettings {
@@ -420,7 +397,7 @@ impl EngineSettings {
             is_khinsiann_in_hanji_enabled: false,
             is_han_lo_mixed_enabled: false,
             is_output_both_scripts: false,
-            prefer_poj_output: false,
+            is_sokphah_enabled: false,
         }
     };
 }
@@ -647,37 +624,7 @@ mod tests {
     }
 
     #[test]
-    fn crossing_tps_is_entering_or_leaving_it() {
-        assert!(InputMode::Tl.crosses_tps(InputMode::Tps));
-        assert!(InputMode::Tps.crosses_tps(InputMode::Poj));
-        assert!(InputMode::Tl.crosses_tps(InputMode::SokPhah));
-        assert!(InputMode::SokPhah.crosses_tps(InputMode::Poj));
-        assert!(InputMode::SokPhah.crosses_tps(InputMode::Tps));
-        assert!(!InputMode::Tl.crosses_tps(InputMode::Poj));
-        assert!(!InputMode::Tps.crosses_tps(InputMode::Tps));
-        assert!(!InputMode::SokPhah.crosses_tps(InputMode::SokPhah));
-    }
-
-    #[test]
-    fn sokphah_mode_parses_without_entering_desktop_picker_list() {
-        assert_eq!(InputMode::from_raw("sh"), Some(InputMode::SokPhah));
-        assert_eq!(InputMode::SokPhah.raw(), "sh");
-        assert!(!InputMode::ALL.contains(&InputMode::SokPhah));
-        assert_eq!(
-            next_input_mode(
-                InputMode::SokPhah,
-                Romanization::Tl,
-                InputModeRequest::ToggleTps
-            ),
-            InputMode::Tps
-        );
-        assert_eq!(
-            next_input_mode(
-                InputMode::SokPhah,
-                Romanization::Tl,
-                InputModeRequest::ToggleRomanization
-            ),
-            InputMode::Poj
-        );
+    fn input_mode_rejects_retired_sh_raw_spelling() {
+        assert_eq!(InputMode::from_raw("sh"), None);
     }
 }

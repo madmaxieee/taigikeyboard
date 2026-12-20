@@ -464,7 +464,7 @@ mod tests {
     #[test]
     fn sokphah_table_hides_slot_labels_while_passive_and_keeps_cursor_visible() {
         let mut settings = SettingsDocument::default();
-        settings.set_choice(&keys::INPUT_MODE, crate::settings::InputMode::SokPhah);
+        settings.set_bool(&keys::IS_SOKPHAH_ENABLED, true);
         let mut state = EngineState::default();
         let passive = table_content(&state, &settings, CandidateSlotKeySet::Digits);
         assert!(passive.labels.is_empty());

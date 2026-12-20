@@ -15,6 +15,9 @@ import {
 /** @typedef {import("@playwright/test").Page} Page */
 
 /** @param {Page} page */
+const sokphahToggle = (page) =>
+  page.getByRole("checkbox", { name: "Sok-phah", exact: true });
+/** @param {Page} page */
 const sokphahPanel = (page) => page.locator("#sokphah-keyboard");
 /** @param {Page} page */
 const sokphahSetting = (page) =>
@@ -26,12 +29,12 @@ const sokphahSetting = (page) =>
 const sokphahCap = (page, key) =>
   page.locator(`#sokphah-keyboard button[data-key="${key}"]`);
 
-test("switches to sok-phah, commits slot 0 via Enter/Space, and decodes OOV on Shift+Enter", async ({
+test("enables sok-phah toggle, commits slot 0 via Enter/Space, and decodes OOV on Shift+Enter", async ({
   page,
 }) => {
   const editor = await open(page);
-  await inputMode(page).selectOption("sh");
-  await expect(inputMode(page)).toHaveValue("sh");
+  await sokphahToggle(page).check();
+  await expect(sokphahToggle(page)).toBeChecked();
   await editor.focus();
 
   // `tj5zn5` = 台 (tâi) + 灣 (uân); digits type tones in passive mode.
@@ -57,10 +60,44 @@ test("switches to sok-phah, commits slot 0 via Enter/Space, and decodes OOV on S
   await expectText(editor, "台灣台灣phîk");
 });
 
+test("POJ input script keeps sok-phah active for POJ output, and TPS masks it", async ({
+  page,
+}) => {
+  const editor = await open(page, {
+    settings: { sokphahEnabled: true, sokphahKeyboardShown: true },
+  });
+  await expect(sokphahPanel(page)).toBeVisible();
+
+  await inputMode(page).selectOption("poj");
+  await expect(sokphahToggle(page)).toBeChecked();
+  await expect(sokphahToggle(page)).toBeEnabled();
+  await editor.focus();
+  await editor.pressSequentially("xik5");
+  await editor.press("Shift+Enter");
+  await expectText(editor, "phêk");
+
+  // Pure POJ via Output Script = Romanization.
+  await page.locator('select[name="isTranslateSwapped"]').selectOption("false");
+  await editor.focus();
+  await editor.pressSequentially("tj5zn5");
+  await expect(panel(page)).toBeVisible();
+  await editor.press("Enter");
+  await expectText(editor, "phêktâi-oân");
+
+  // TPS disables Sok-phah and hides its mini keyboard, then restoring returns both.
+  await inputMode(page).selectOption("tps");
+  await expect(sokphahToggle(page)).toBeDisabled();
+  await expect(sokphahPanel(page)).toBeHidden();
+  await inputMode(page).selectOption("poj");
+  await expect(sokphahToggle(page)).toBeEnabled();
+  await expect(sokphahToggle(page)).toBeChecked();
+  await expect(sokphahPanel(page)).toBeVisible();
+});
+
 test("D11 passive/focused candidate cycle: ArrowDown focuses, digit picks, Escape unfocuses then cancels", async ({
   page,
 }) => {
-  const editor = await open(page, { settings: { inputMode: "sh" } });
+  const editor = await open(page, { settings: { sokphahEnabled: true } });
   await editor.pressSequentially("tj5");
   await expect(panel(page)).toBeVisible();
   await expect(candidates(page).first().locator(".index")).toHaveText("");
@@ -96,7 +133,7 @@ test("D11 passive/focused candidate cycle: ArrowDown focuses, digit picks, Escap
 test("toggles the sok-phah mini keyboard and clicks caps without losing editor focus", async ({
   page,
 }) => {
-  await open(page, { settings: { inputMode: "sh" } });
+  await open(page, { settings: { sokphahEnabled: true } });
   await expect(sokphahPanel(page)).toBeHidden();
   await sokphahSetting(page).check();
   await expect(sokphahPanel(page)).toBeVisible();

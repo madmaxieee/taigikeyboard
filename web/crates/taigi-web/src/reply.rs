@@ -476,8 +476,8 @@ pub(crate) fn telex_guide_json(strings: &StringResolver) -> String {
 struct WireModeLine {
     is_english: bool,
     mode: &'static str,
-    /// The input script Taigi mode types.
-    script: &'static str,
+    /// The input script Taigi mode types (with `· Sok-phah` when active).
+    script: String,
     /// The mode a Shift tap goes to.
     other: &'static str,
 }
@@ -488,11 +488,21 @@ pub(crate) fn mode_line_json(
     strings: &StringResolver,
     language: LanguageMode,
     input_mode: InputMode,
+    is_sokphah: bool,
 ) -> String {
+    let script = if is_sokphah && input_mode != InputMode::Tps {
+        format!(
+            "{} · {}",
+            strings.resolve(input_mode.label_key()),
+            strings.resolve(StringKey::SettingsSokPhahMode)
+        )
+    } else {
+        strings.resolve(input_mode.label_key()).to_owned()
+    };
     let line = WireModeLine {
         is_english: language.is_english(),
         mode: strings.resolve(language.flash_label_key()),
-        script: strings.resolve(input_mode.label_key()),
+        script,
         other: strings.resolve(language.toggled().flash_label_key()),
     };
     // Strings and a bool: this cannot fail.

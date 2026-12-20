@@ -378,6 +378,7 @@ impl WebSession {
             &self.runtime.strings(),
             self.state.language_mode,
             settings.engine_settings().input_mode,
+            settings.is_typing_sokphah(),
         )
     }
 

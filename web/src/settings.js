@@ -197,8 +197,8 @@ export class Settings {
       hanLoMixedEnabled,
       isTranslateSwapped,
       khinsiannInHanjiEnabled,
-      lastRomanizationMode,
       outputBothScripts,
+      sokphahEnabled,
       sokphahKeyboardShown,
       toneInputScheme,
       tpsAutoCorrectEnabled,
@@ -219,10 +219,11 @@ export class Settings {
     }
     // The row stays in its place outside its mode: the choice waits for the way back.
     const isTypingTps = inputMode.value === "tps";
-    const isTypingSokPhah = inputMode.value === "sh";
+    const isTypingSokPhah =
+      !isTypingTps && /** @type {HTMLInputElement} */ (sokphahEnabled).checked;
     tpsKeyboardShown.disabled = !isTypingTps;
+    sokphahEnabled.disabled = isTypingTps;
     sokphahKeyboardShown.disabled = !isTypingSokPhah;
-    lastRomanizationMode.disabled = !isTypingSokPhah;
     toneInputScheme.disabled = isTypingSokPhah;
     // TPS maps `c` and `f` to phonetic glyphs and Sok-phah maps `c` to `ts` and
     // `f` to `kh`/`iu` (`allows_c_affricate`, `allows_f_hyphen`).
