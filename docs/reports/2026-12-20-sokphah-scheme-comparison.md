@@ -52,6 +52,7 @@
 - **Number-Row Reach %** *(lower is better)*: Share of all keystrokes landing on the top number row (`1–9` and `-`), which requires stretching farthest from the home row.
 - **Hand Alternation %** *(higher is better)*: Percentage of consecutive keystrokes that switch hands (`Left → Right` or `Right → Left`, e.g., `lâng = l [Right] → a [Left] → y [Right]`). Higher alternation enables smoother rhythm because the opposite hand can pre-position.
 - **Home-Row %** *(higher is better)*: Percentage of keystrokes landing on the resting middle row (`A S D F G H J K L`, plus `;` and `'` in the end-to-end simulation).
+- **Hand Balance & Finger-Load %** *(closer to 50/50 hands and lower peak single-finger share are better)*: Share of keystrokes handled by each hand and each of the 8 touch-typing fingers on ANSI QWERTY (`1 q a z`, `2 w s x`, `3 e d c`, `4 5 r t f g v b` on Left; `6 7 y u h j n m`, `8 i k`, `9 o l`, `0 - p` on Right).
 - **Multi-Syllable Dictionary Collisions (Toneless / Toned)** *(lower is better; Toned must be `0.00%`)*: Percentage of multi-syllable entries in `dictionary/output/dictionary.csv` whose fused string decodes to two or more distinct TL readings (layout-caused phonetic ambiguity, excluding natural Hanji homophones).
 - **Syllable-DAG Paths per Clause** *(lower is better)*: Average number of legal ways the syllabifier can slice a continuous toneless, hyphenless clause into valid syllables. Fewer paths mean cleaner continuous conversion.
 - **Exact Clause Boundary Accuracy %** *(higher is better)*: Percentage of corpus clauses where, given only the raw toneless, hyphenless key stream, the top-1 Viterbi path recovers **every** syllable boundary in the clause without a single error.
@@ -89,6 +90,28 @@ Evaluated over **`15,889` clauses** in `corpus/taigi-typing/exampleSentences.js`
 *\*In `engine/composing/src/transition.rs`, `affricate::expand` expands typed `c` into `"ts"` in the raw buffer before the syllabifier runs, so continuous `Telex + c→ts` shares the exact same internal buffer, collision rate, DAG branching, and boundary accuracy as Simple Number Tone.*
 
 **Why typing `f` word hyphens costs more**: Adding `f` at every intra-word boundary adds `+0.31` extra keys per syllable while saving only `0.001` tone-fallback keys per syllable (toneless Top-1 accuracy rises just `+0.17` percentage points, `83.12% → 83.29%`), and `f` sits on the crowded Left Index (`r, t, f, g, v, b`), creating repeated Left-Index jumps (`it-tīng` → `itfting`, `tsóng-thóng` → `congfthong`). Treating `f → -` as an occasional escape hatch (e.g., `ff` for `--` khinsiann) avoids both penalties.
+
+### 3.3 Hand Balance & Finger-Load Distribution (Toneless / All-Tones)
+
+Standard ANSI QWERTY touch-typing finger assignment over the same continuous corpus stream:
+
+| Hand / Finger | Simple Number Tone (`TL`, continuous) | Telex (`c→ts, f→-`) Continuous | Telex (`c→ts, f→-`) w/ `f` Word Hyphens | Sok-phah (`D5`, `14v`) |
+|---|---:|---:|---:|---:|
+| **Left Pinky** (`1 q a z`) | `12.44% / 13.51%` | `13.05% / 9.74%` | `11.60% / 8.92%` | `11.65% / 13.21%` |
+| **Left Ring** (`2 w s x`) | `7.56% / 10.38%` | `3.03% / 14.29%` | `2.70% / 13.07%` | `9.24% / 12.22%` |
+| **Left Middle** (`3 e d c`) | `4.09% / 6.10%` | `9.19% / 10.58%` | `8.17% / 9.68%` | `13.65% / 13.25%` |
+| **Left Index** (`4 5 r t f g v b`) | `16.62% / 18.89%` | `12.54% / 15.83%` | `22.23% / 22.99%` | `15.63% / 18.73%` |
+| **Right Index** (`6 7 y u h j n m`) | `28.90% / 26.60%` | `30.32% / 25.76%` | `26.96% / 23.57%` | **`24.67% / 23.10%`** |
+| **Right Middle** (`8 i k`) | `19.90% / 16.61%` | `20.88% / 15.59%` | `18.56% / 14.26%` | `15.46% / 12.72%` |
+| **Right Ring** (`9 o l`) | `8.85% / 6.69%` | `9.28% / 6.93%` | `8.26% / 6.34%` | `8.00% / 5.58%` |
+| **Right Pinky** (`0 - p`)\* | `1.63% / 1.23%` | `1.71% / 1.28%` | `1.52% / 1.17%` | `1.70% / 1.18%` |
+| **Left Hand Total** | `40.71% / 48.87%` | `37.81% / 50.43%` | `44.70% / 54.65%` | **`50.17%`** `/ 57.42%` |
+| **Right Hand Total** | `59.29% / 51.13%` | `62.19% / 49.57%` | `55.30% / 45.35%` | **`49.83%`** `/ 42.58%` |
+
+*\*In end-to-end typing, Right Pinky also carries `;`, `'`, `-`, `Enter`, and `Backspace`.*
+
+- **Best toneless balance & lowest hotspot**: Sok-phah reaches a dead-even **`50.17% / 49.83%`** hand split (vs. TL `40.71% / 59.29%` and continuous Telex `37.81% / 62.19%`, where `c → ts` drops left-hand `t`/`s`), cuts the Right-Index peak from `28.90%–30.32%` down to **`24.67%`**, and avoids the `22.23%` Left-Index spike of `f`-hyphenated Telex while spreading work onto Left Middle (`13.65%` vs. TL `4.09%`) and Left Ring (`9.24%` vs. Telex `2.70%–3.03%`).
+- **All-tone trade-off**: Because tones `1–5` (`74.2%` of corpus syllables) sit on the left half of the number row and represent `30.3%` of Sok-phah's shorter all-tone stream, all-tone typing tilts left (`57.42% / 42.58%`), whereas continuous Telex stays balanced (`50.43% / 49.57%`) with lower Left Pinky (`9.74%` vs. `13.21%`) at the expense of Left Ring (`14.29%`). In actual toneless-first typing (~17% of words take a tone digit), Sok-phah stays near `~51% L / 49% R`.
 
 ---
 
