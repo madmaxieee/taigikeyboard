@@ -429,6 +429,7 @@ mod tests {
             han_lo_mixed: false,
             tps_auto_correct_disabled: false,
             tps_auto_correct_rules: None,
+            prefer_poj_output: false,
         }
     }
 

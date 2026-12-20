@@ -55,7 +55,7 @@ pub use normalization::{
 };
 pub use poj::to_poj;
 pub use shorthand::{
-    decode_sh_buffer, decode_sh_syllable, encode_tl_num_line, encode_tl_syllable,
+    decode_sh_buffer, decode_sh_syllable, encode_tl_num_line, encode_tl_syllable, recase_sh_roman,
     sh_canonical_tl_from_raw, sh_notone_from_tl, sh_num_syllable_ends_from_tl,
 };
 pub use syllable::{

@@ -1,6 +1,6 @@
 //! How the pending buffer is read and cut, from the slot-0 walk.
 
-use super::recase::{recase_hanji, recase_roman, shows_poj_roman_in_hanji};
+use super::recase::{recase_hanji, recase_roman, recase_sh_roman, shows_poj_roman_in_hanji};
 use super::walk::{edge_romans, edge_typed_run_and_leading, sentence_hanji, SynthCut, SynthWords};
 
 use crate::shadow::{strip_tones_for_mode, ContinuousKeys};
@@ -67,6 +67,7 @@ pub(crate) fn explain_segmentation(
     synth: Option<&SynthCut>,
     freq_map: &FrequencyMap,
     mode: phonetics::InputMode,
+    renders_poj: bool,
     khinsiann_in_hanji: bool,
     prev_in_neutral: bool,
     at_buffer_start: bool,
@@ -84,13 +85,14 @@ pub(crate) fn explain_segmentation(
     let edges = matches!(words, SynthWords::Edges);
     let sentence_hanji = edges
         .then(|| {
-            let parts = edge_romans(raw, &keys.shadow_to_raw_end, path);
+            let parts = edge_romans(raw, &keys.shadow_to_raw_end, path, mode);
             sentence_hanji(
                 path,
                 &parts,
                 raw,
                 keys,
                 mode,
+                renders_poj,
                 khinsiann_in_hanji,
                 edges,
                 prev_in_neutral,
@@ -128,7 +130,15 @@ pub(crate) fn explain_segmentation(
                         phonetics::api::ends_in_khinsiann(&choice.canonical_tl, roman_leading);
                     let (raw_start, raw_end) = raw_bounds(&keys.shadow_to_raw_end, start, end)?;
                     let text = raw.get(raw_start..raw_end)?.to_owned();
-                    let roman = recase_roman(&choice.roman, &text);
+                    let roman = if mode == phonetics::InputMode::Sh {
+                        if choice.dict_hit {
+                            recase_sh_roman(&choice.roman, &choice.canonical_tl, &text)
+                        } else {
+                            phonetics::decode_sh_buffer(&text, false, false)
+                        }
+                    } else {
+                        recase_roman(&choice.roman, &text)
+                    };
                     let roman = if roman_leading != phonetics::api::LeadingKhinsiann::None
                         && !choice.canonical_tl.starts_with("--")
                         && !roman.starts_with("--")
@@ -136,6 +146,7 @@ pub(crate) fn explain_segmentation(
                             mode,
                             phonetics::InputMode::Tl
                                 | phonetics::InputMode::Poj
+                                | phonetics::InputMode::Sh
                                 | phonetics::InputMode::Tps
                         ) {
                         phonetics::api::hyphenate_roman_spaces(&roman).into_owned()
@@ -155,7 +166,7 @@ pub(crate) fn explain_segmentation(
                             &choice.canonical_tl,
                             khinsiann_in_hanji,
                             leading,
-                            shows_poj_roman_in_hanji(mode, choice.is_custom),
+                            shows_poj_roman_in_hanji(renders_poj, choice.is_custom),
                         );
                         let rendered =
                             if edge_idx == 0 && !raw_leading_run.is_empty() && typed_run > 0 {
@@ -200,7 +211,11 @@ pub(crate) fn explain_segmentation(
                 .filter_map(|&(start, end)| {
                     let (raw_start, raw_end) = raw_bounds(&keys.shadow_to_raw_end, start, end)?;
                     let text = raw.get(raw_start..raw_end)?.to_owned();
-                    let roman = strip_tones_for_mode(&keys.shadow[start..end], mode);
+                    let roman = if mode == phonetics::InputMode::Sh {
+                        phonetics::decode_sh_buffer(&keys.shadow[start..end], false, false)
+                    } else {
+                        strip_tones_for_mode(&keys.shadow[start..end], mode)
+                    };
                     Some(WordCut {
                         text,
                         hanji: None,

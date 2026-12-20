@@ -40,7 +40,9 @@ pub(crate) fn strip_tones_for_mode(s: &str, mode: InputMode) -> String {
             .chars()
             .filter(|c| !phonetics::is_tps_tone_mark(*c))
             .collect(),
-        InputMode::Tl | InputMode::Poj | InputMode::English => strip_ascii_tone_digits(s),
+        InputMode::Tl | InputMode::Poj | InputMode::Sh | InputMode::English => {
+            strip_ascii_tone_digits(s)
+        }
     }
 }
 
@@ -293,7 +295,7 @@ fn fused_shadow_with_barriers(
     let layers = separator_layers(&canonical, mode);
     let (barriers, hyphen_runs) = match mode {
         InputMode::Tps => (layers.space_barriers, Vec::new()),
-        InputMode::Tl | InputMode::Poj | InputMode::English => {
+        InputMode::Tl | InputMode::Poj | InputMode::Sh | InputMode::English => {
             (layers.barriers, layers.hyphen_runs)
         }
     };
@@ -461,10 +463,10 @@ pub(crate) fn canonicalize_poj_shadow(input: &str, mode: InputMode) -> (String, 
     // auto-corrected into a `tl:` family hit. English non-ASCII stays literal
     // (`hello` not reinterpreted as Taigi); TPS Bopomofo never matches these
     // Latin rules.
-    let rules = if matches!(mode, InputMode::Poj) {
-        phonetics::NORMALIZE_TO_POJ_GLYPH_RULES
-    } else {
-        phonetics::TL_ENCODING_RULES
+    let rules = match mode {
+        InputMode::Poj => phonetics::NORMALIZE_TO_POJ_GLYPH_RULES,
+        InputMode::Sh => &[],
+        _ => phonetics::TL_ENCODING_RULES,
     };
     apply_normalize_with_offsets(intermediate_lower, map, rules)
 }

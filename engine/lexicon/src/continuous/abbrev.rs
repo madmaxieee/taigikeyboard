@@ -127,7 +127,9 @@ impl AbbrevQuery {
                 }
                 std::borrow::Cow::Owned(phonetics::api::tl_display_to_poj_display(tl_reading))
             }
-            phonetics::InputMode::Tps | phonetics::InputMode::English => return false,
+            phonetics::InputMode::Tps
+            | phonetics::InputMode::Sh
+            | phonetics::InputMode::English => return false,
         };
         let mut khinsiann_flags: Option<Vec<bool>> = None;
         let Some(total_syllables) = phonetics::matches_abbrev_chunks(

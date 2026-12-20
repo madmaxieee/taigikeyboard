@@ -48,7 +48,7 @@ fn toneless_body<'a>(key: &'a str, family: &str) -> Option<&'a str> {
     let body = key.strip_prefix(family)?;
     matches!(
         KeyFace::of(family, body)?,
-        KeyFace::TlNotone | KeyFace::PojNotone | KeyFace::TpsNotone
+        KeyFace::TlNotone | KeyFace::PojNotone | KeyFace::TpsNotone | KeyFace::ShNotone
     )
     .then_some(body)
 }
@@ -163,6 +163,11 @@ pub(super) fn tps_matched_body(reading: &str, body: &str) -> Option<String> {
         })
 }
 
+fn matches_continuous_sh_toneless_key(key: &str, record_tl: &str) -> bool {
+    toneless_body(key, KeyFamily::Sh.prefix())
+        .is_none_or(|body| KeyFamily::Sh.toneless_face(record_tl) == body)
+}
+
 /// Select the toneless-key guard by FST key family. Production span-local
 /// and walker paths both route through here so a `poj:` key cannot hit the
 /// TL guard (which would always reject a POJ body) or vice versa; `tps:`
@@ -174,6 +179,8 @@ pub(super) fn matches_continuous_toneless_key(key: &str, record_tl: &str) -> boo
         matches_continuous_poj_toneless_key(key, record_tl)
     } else if key.starts_with(KeyFamily::Tps.prefix()) {
         matches_continuous_tps_toneless_key(key, record_tl)
+    } else if key.starts_with(KeyFamily::Sh.prefix()) {
+        matches_continuous_sh_toneless_key(key, record_tl)
     } else {
         matches_continuous_tl_toneless_key(key, record_tl)
     }
@@ -206,9 +213,16 @@ pub(super) fn matches_continuous_toneless_prefix_key(key: &str, record_tl: &str)
         matches_continuous_poj_toneless_prefix_key(key, record_tl)
     } else if key.starts_with(KeyFamily::Tps.prefix()) {
         matches_continuous_tps_toneless_prefix_key(key, record_tl)
+    } else if key.starts_with(KeyFamily::Sh.prefix()) {
+        matches_continuous_sh_toneless_prefix_key(key, record_tl)
     } else {
         matches_continuous_tl_toneless_prefix_key(key, record_tl)
     }
+}
+
+fn matches_continuous_sh_toneless_prefix_key(key: &str, record_tl: &str) -> bool {
+    toneless_body(key, KeyFamily::Sh.prefix())
+        .is_none_or(|body| KeyFamily::Sh.toneless_face(record_tl).starts_with(body))
 }
 
 fn matches_continuous_tl_toneless_prefix_key(key: &str, record_tl: &str) -> bool {
@@ -281,6 +295,8 @@ pub(super) enum KeyFace {
     PojNotone,
     TpsNum,
     TpsNotone,
+    ShNum,
+    ShNotone,
 }
 
 impl KeyFace {
@@ -293,6 +309,8 @@ impl KeyFace {
             KeyFamily::Poj => KeyFace::PojNotone,
             KeyFamily::Tps if body.chars().any(phonetics::is_tps_tone_mark) => KeyFace::TpsNum,
             KeyFamily::Tps => KeyFace::TpsNotone,
+            KeyFamily::Sh if numeric_tone => KeyFace::ShNum,
+            KeyFamily::Sh => KeyFace::ShNotone,
         })
     }
 }

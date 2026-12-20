@@ -154,7 +154,13 @@ impl TonePin {
         }
         match mode {
             phonetics::InputMode::Tps => self.admits_tps_user_row(roman),
-            _ => self.admits(None, &phonetics::api::canonical_tl_form(roman, mode)),
+            _ => self.admits(
+                None,
+                &phonetics::api::canonical_tl_form(
+                    roman,
+                    phonetics::api::stored_roman_mode(roman, mode),
+                ),
+            ),
         }
     }
 

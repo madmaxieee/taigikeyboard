@@ -40,7 +40,7 @@ use crate::derived::{
     buffer_input_mode, derived_display, display_caret_utf16, learning_text,
     strip_tps_separator_markers,
 };
-use crate::nailed::{combined_display, join_nailed_prefix_and_tail, nailed_prefix};
+use crate::nailed::{combined_commit_display, join_nailed_prefix_and_tail, nailed_prefix};
 use protos::engine::composing_response::Preedit;
 use protos::engine::effect;
 use protos::engine::AppConfig;
@@ -834,7 +834,7 @@ fn commit_raw_continuous(
     nailed: Vec<NailedSegment>,
     config: &AppConfig,
 ) -> ComposingResponse {
-    let combined = combined_display(&nailed, &raw, config);
+    let combined = combined_commit_display(&nailed, &raw, config);
     // Defensive guard: empty composition (no nailed, empty raw) violates the
     // "Continuous is non-empty in at least one of pending / nailed"
     // invariant and is unreachable under normal flow. noop, don't panic.
@@ -1437,7 +1437,20 @@ fn confirm_composition_then_insert(
         noop(state, config).into()
     };
     if matches!(state.phase, Phase::Continuous { .. }) {
-        let committed = phase_preedit(&state.phase, config).display_text;
+        let sh_raw_tail = if config.is_sh_layout() {
+            match &state.phase {
+                Phase::Continuous { raw, nailed, .. } if !raw.is_empty() => {
+                    Some((raw.clone(), nailed.clone()))
+                }
+                _ => None,
+            }
+        } else {
+            None
+        };
+        let committed = match &sh_raw_tail {
+            Some((raw, nailed)) => combined_commit_display(nailed, raw, config),
+            None => phase_preedit(&state.phase, config).display_text,
+        };
         let insert = crate::external_insert::augment_insert(
             text,
             &committed,
@@ -1448,7 +1461,11 @@ fn confirm_composition_then_insert(
         // A TPS pick can leave the composition all nailed with no raw tail.
         // Use normal confirmation learning: only fully picked compositions
         // teach words/phrases; unpicked segments or a pending tail teach none.
-        let mut finished = commit_as_shown(state, config);
+        // Under Sok-phah with a pending tail, decode it via Design X (D7b).
+        let mut finished: Applied = match sh_raw_tail {
+            Some((raw, nailed)) => commit_raw_continuous(state, raw, nailed, config).into(),
+            None => commit_as_shown(state, config),
+        };
         for effect in &mut finished.response.effect {
             if let Some(effect::Kind::CommitTextReplacingPreedit(committed)) = effect.kind.as_mut()
             {

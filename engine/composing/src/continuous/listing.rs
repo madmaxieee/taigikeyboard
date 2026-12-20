@@ -48,7 +48,10 @@ pub(crate) struct Listed {
 /// buffer typed on a roman layout never offers one.
 pub(crate) fn lists_roman_twins(config: &AppConfig, mode: phonetics::InputMode) -> bool {
     config.lists_roman_twins()
-        && matches!(mode, phonetics::InputMode::Tl | phonetics::InputMode::Poj)
+        && matches!(
+            mode,
+            phonetics::InputMode::Tl | phonetics::InputMode::Poj | phonetics::InputMode::Sh
+        )
 }
 
 /// The buffer a fetch of `engine` lists from now — the pending tail, or the
@@ -240,7 +243,10 @@ pub(crate) fn listed_candidates(
     // §44 Romanization Only display dedupe — must run AFTER the literal prepend (a pass
     // inside `assemble_candidates` never sees the literal → two `tâi` cells).
     if config.is_roman_only_display()
-        && matches!(mode, phonetics::InputMode::Tl | phonetics::InputMode::Poj)
+        && matches!(
+            mode,
+            phonetics::InputMode::Tl | phonetics::InputMode::Poj | phonetics::InputMode::Sh
+        )
     {
         dedupe_display_roman(&mut candidates);
     }
@@ -356,18 +362,35 @@ fn literal_roman_candidate(
     config: &AppConfig,
     mode: phonetics::InputMode,
 ) -> Option<RawCandidate> {
-    if !matches!(mode, phonetics::InputMode::Tl | phonetics::InputMode::Poj) {
+    if !matches!(
+        mode,
+        phonetics::InputMode::Tl | phonetics::InputMode::Poj | phonetics::InputMode::Sh
+    ) {
         return None;
     }
     if raw.bytes().all(|b| b == b'-') {
         return None;
     }
-    let literal = crate::derived::derived_display(raw, config);
+    let literal = if mode == phonetics::InputMode::Sh {
+        phonetics::decode_sh_buffer(
+            raw,
+            config.renders_poj(),
+            config.force_lowercase_nasal_marker,
+        )
+    } else {
+        crate::derived::derived_display(raw, config)
+    };
     if literal.is_empty() {
         return None;
     }
-    let learning_text = crate::derived::learning_text(raw, config);
-    let canonical_tl = phonetics::api::canonical_tl_form(&learning_text, mode);
+    let (learning_text, canonical_tl) = if mode == phonetics::InputMode::Sh {
+        let canonical = phonetics::sh_canonical_tl_from_raw(raw);
+        (canonical.clone(), canonical)
+    } else {
+        let learning_text = crate::derived::learning_text(raw, config);
+        let canonical_tl = phonetics::api::canonical_tl_form(&learning_text, mode);
+        (learning_text, canonical_tl)
+    };
     Some(RawCandidate {
         rowid: NO_ROWID,
         consumed_span: (0, raw.len() as u32),
@@ -555,6 +578,7 @@ pub(crate) mod tests {
             han_lo_mixed: false,
             tps_auto_correct_disabled: false,
             tps_auto_correct_rules: None,
+            prefer_poj_output: false,
         }
     }
 

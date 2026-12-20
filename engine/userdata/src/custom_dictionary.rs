@@ -18,13 +18,14 @@ use std::sync::Arc;
 
 const TABLE_NAME: &str = "custom_dictionary";
 const SEARCH_KEY_TABLE_NAME: &str = "custom_search_key";
-/// v4 (2026-09-18): search-key abbreviation face = leading spelling unit per
-/// syllable (`behavioral-invariants.md` §46) — `rederive_search_keys_if_needed`
+/// v5: search keys include Sok-phah (`sh`) readings — `rederive_search_keys_if_needed`
 /// rebuilds every entry's keys once.
-const SCHEMA_VERSION: i64 = 4;
+/// v4 (2026-09-18): search-key abbreviation face = leading spelling unit per
+/// syllable (`behavioral-invariants.md` §46).
+const SCHEMA_VERSION: i64 = 5;
 /// The highest stamp any writer of this file ever used — the three platforms
 /// number one schema differently (Android `DATABASE_VERSION` 10, iOS 6,
-/// macOS / desktop 4; portability D5). Above it the file is from a later
+/// macOS / desktop 4, now 5 with Sok-phah keys; portability D5). Above it the file is from a later
 /// build and stays closed.
 const HIGHEST_KNOWN_VERSION: i64 = 10;
 /// One transaction per this many accepted rows, so a large import never

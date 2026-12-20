@@ -221,6 +221,10 @@ impl<'a> SyllableReach<'a> {
                 let num = phonetics::poj_num_syllable_ends_from_tl(record_tl);
                 Self::covering(matched_body, num, face == KeyFace::PojNotone)
             }
+            face @ (KeyFace::ShNum | KeyFace::ShNotone) => {
+                let num = phonetics::sh_num_syllable_ends_from_tl(record_tl)?;
+                Self::covering(matched_body, num, face == KeyFace::ShNotone)
+            }
         }
     }
 

@@ -615,25 +615,25 @@ INSERT INTO custom_dictionary (id, roman, hanzi, notone) VALUES ('E1', 'gâu-ts�
 fn every_released_phone_custom_dictionary_is_re_derived_under_a_stamp_its_app_accepts() {
     // trace: a missing application_id forces re-derivation whatever the
     // stamp; a missing side table is created by apply_schema; the stamp
-    // becomes max(v, 4) and is never lowered — each platform's own number.
+    // becomes max(v, 5) and is never lowered — each platform's own number.
     for (shape, stamp, expected, release) in [
-        (CUSTOM_DICTIONARY_BEFORE_ROMAN_NUM, 3, 4, "Android v3.4.2"),
-        (CUSTOM_DICTIONARY_BEFORE_ROMAN_NUM, 0, 4, "iOS v3.4.2"),
+        (CUSTOM_DICTIONARY_BEFORE_ROMAN_NUM, 3, 5, "Android v3.4.2"),
+        (CUSTOM_DICTIONARY_BEFORE_ROMAN_NUM, 0, 5, "iOS v3.4.2"),
         (
             CUSTOM_DICTIONARY_BEFORE_SIDE_TABLE,
             5,
             5,
             "Android v3.4.7 – v3.6.0",
         ),
-        (CUSTOM_DICTIONARY_BEFORE_SIDE_TABLE, 0, 4, "iOS v3.4.8"),
+        (CUSTOM_DICTIONARY_BEFORE_SIDE_TABLE, 0, 5, "iOS v3.4.8"),
         (
             CUSTOM_DICTIONARY_BEFORE_SIDE_TABLE,
             1,
-            4,
+            5,
             "iOS v3.5.0 – v3.6.0",
         ),
-        (PHONE_CUSTOM_DICTIONARY, 2, 4, "iOS v3.6.1 – v3.6.4"),
-        (PHONE_CUSTOM_DICTIONARY, 3, 4, "iOS v3.6.5 – mobile-3.6.8"),
+        (PHONE_CUSTOM_DICTIONARY, 2, 5, "iOS v3.6.1 – v3.6.4"),
+        (PHONE_CUSTOM_DICTIONARY, 3, 5, "iOS v3.6.5 – mobile-3.6.8"),
         (PHONE_CUSTOM_DICTIONARY, 7, 7, "Android mobile-3.6.8"),
     ] {
         let directory = scratch();
@@ -670,9 +670,9 @@ PRAGMA user_version = 4;
 ";
 
 #[test]
-fn a_desktop_v4_custom_dictionary_is_re_derived_once_and_stays_v4() {
-    // trace: v4 ≥ 4, but no application_id yet → re-derived once; the stamp
-    // stays 4 and no legacy column appears.
+fn a_desktop_v4_custom_dictionary_is_re_derived_once_and_advances_to_v5() {
+    // trace: v4 < 5 (and no application_id yet) → re-derived once; the stamp
+    // advances to 5 and no legacy column appears.
     let directory = scratch();
     let path = paths(&directory).custom_dictionary;
     build(&path, DESKTOP_CUSTOM_DICTIONARY_V4);
@@ -680,7 +680,7 @@ fn a_desktop_v4_custom_dictionary_is_re_derived_once_and_stays_v4() {
     custom_dictionary(&path);
 
     assert_eq!(stored_keys(&path, "D1"), derived_keys("tsia̍h-pá--buē"));
-    assert_eq!(pragma(&path, "user_version"), 4);
+    assert_eq!(pragma(&path, "user_version"), 5);
     assert!(!columns(&path, "custom_dictionary").contains(&"notone".to_owned()));
     assert!(snapshot(&path).exists());
 }
@@ -729,7 +729,7 @@ fn a_fresh_install_takes_no_copy_and_is_marked() {
             i64::from(TAIGI_APPLICATION_ID)
         );
     }
-    assert_eq!(pragma(&files.custom_dictionary, "user_version"), 4);
+    assert_eq!(pragma(&files.custom_dictionary, "user_version"), 5);
 }
 
 #[test]
@@ -1007,7 +1007,7 @@ fn learned_phrases_v3_rederives_every_phrase_s_search_keys_once() {
     };
 
     let store = open();
-    assert_eq!(pragma(&path, "user_version"), 3);
+    assert_eq!(pragma(&path, "user_version"), 4);
     assert_eq!(tl_abbreviations(), ["kkhl"], "the stale face is replaced");
     assert_eq!(store.all_rows().unwrap()[0].learn_count, 2);
 
@@ -1021,7 +1021,7 @@ fn learned_phrases_v3_rederives_every_phrase_s_search_keys_once() {
         .unwrap();
     drop(open());
     assert_eq!(tl_abbreviations(), ["kkl"]);
-    assert_eq!(pragma(&path, "user_version"), 3);
+    assert_eq!(pragma(&path, "user_version"), 4);
 }
 
 #[test]

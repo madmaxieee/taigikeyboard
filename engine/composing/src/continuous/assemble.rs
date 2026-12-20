@@ -6,7 +6,8 @@ use super::dedupe::{
 };
 use super::partial_prefix::fetch_via_lexicon_partial_inner;
 use super::recase::{
-    recase_all, recase_hanji, recase_roman, recase_tl_as_poj_display, shows_poj_roman_in_hanji,
+    recase_all, recase_hanji, recase_roman, recase_sh_roman, recase_tl_as_poj_display,
+    shows_poj_roman_in_hanji,
 };
 use super::walk::{
     sentence_roman_with_khinsiann_spaces, synth_consumed_span, synth_cut, walker_slot0, SynthCut,
@@ -159,9 +160,9 @@ fn apply_hanji_display(
     khinsiann: bool,
     leading: phonetics::api::LeadingKhinsiann,
     leading_literal: &str,
-    mode: phonetics::InputMode,
+    renders_poj: bool,
 ) {
-    let renders = khinsiann || mode == phonetics::InputMode::Poj;
+    let renders = khinsiann || renders_poj;
     let has_leading_literal = !leading_literal.is_empty();
     // A buffer typed without a capital has no case to raise: the common path
     // stays a render-only (or no-op) pass.
@@ -180,7 +181,7 @@ fn apply_hanji_display(
                     &cand.canonical_tl,
                     khinsiann,
                     leading,
-                    shows_poj_roman_in_hanji(mode, cand.is_custom),
+                    shows_poj_roman_in_hanji(renders_poj, cand.is_custom),
                 )
             {
                 *hanji = rendered;
@@ -261,6 +262,8 @@ pub(crate) fn assemble_candidates(
         phonetics::api::LeadingKhinsiann::None
     };
     let roman_twins = super::lists_roman_twins(config, mode);
+    let renders_poj = mode == phonetics::InputMode::Poj
+        || (mode == phonetics::InputMode::Sh && config.prefer_poj_output);
     LexiconHandle::with_state(|state| {
         let inv = state.syllable_inventory.as_ref();
         let prefix = state.prefix_index.as_ref();
@@ -399,7 +402,7 @@ pub(crate) fn assemble_candidates(
                     khinsiann_in_hanji,
                     leading_khinsiann,
                     hanji_leading_literal,
-                    mode,
+                    renders_poj,
                 );
                 if dedupe_commit_hanji {
                     absorbed_prefix_rows = dedupe_same_commit_hanji_and_truncate(
@@ -466,7 +469,11 @@ pub(crate) fn assemble_candidates(
             for cand in &mut c {
                 let (cs, ce) = cand.consumed_span;
                 if let Some(seg) = raw.get(cs as usize..ce as usize) {
-                    cand.roman = recase_roman(&cand.roman, seg);
+                    cand.roman = if mode == phonetics::InputMode::Sh {
+                        recase_sh_roman(&cand.roman, &cand.canonical_tl, seg)
+                    } else {
+                        recase_roman(&cand.roman, seg)
+                    };
                 }
             }
             apply_hanji_display(
@@ -475,7 +482,7 @@ pub(crate) fn assemble_candidates(
                 khinsiann_in_hanji,
                 leading_khinsiann,
                 hanji_leading_literal,
-                mode,
+                renders_poj,
             );
             // ---- Step 4: walker slot-0 prepend (all modes).
             // v3.5.8 S2 — whole-sentence walker. The synthesized
@@ -537,6 +544,7 @@ pub(crate) fn assemble_candidates(
                             continuous_keys,
                             ctx,
                             cut,
+                            renders_poj,
                             prev_in_neutral,
                             at_buffer_start,
                         )
@@ -781,7 +789,7 @@ pub(crate) fn assemble_candidates(
                         khinsiann_in_hanji,
                         leading_khinsiann,
                         hanji_leading_literal,
-                        mode,
+                        renders_poj,
                     );
                     // Borrowed key shape — `c` is not mutated during the
                     // retain on `ext`, so HashSet entries can hold &str
@@ -858,7 +866,7 @@ pub(crate) fn assemble_candidates(
                     khinsiann_in_hanji,
                     leading_khinsiann,
                     hanji_leading_literal,
-                    mode,
+                    renders_poj,
                 );
                 retain_absent_from_slices(&[&candidates, &absorbed_prefix_rows], &mut abbrev);
                 if dedupe_commit_hanji {
@@ -913,7 +921,10 @@ pub(crate) fn assemble_candidates(
         // rows already opening with `--` preserve their own space reset.
         if matches!(
             mode,
-            phonetics::InputMode::Tl | phonetics::InputMode::Poj | phonetics::InputMode::Tps
+            phonetics::InputMode::Tl
+                | phonetics::InputMode::Poj
+                | phonetics::InputMode::Sh
+                | phonetics::InputMode::Tps
         ) {
             let mut skip_whole_row_idx = None;
             if let (Some(slot0), Some(continuous_keys), Some(cut)) =
@@ -924,6 +935,7 @@ pub(crate) fn assemble_candidates(
                     raw,
                     continuous_keys,
                     cut,
+                    mode,
                     prev_in_neutral,
                     at_buffer_start,
                 ) {
@@ -966,7 +978,12 @@ pub(crate) fn assemble_candidates(
         if let Some(continuous_keys) = continuous_keys
             .as_ref()
             .filter(|k| !k.hyphen_runs.is_empty())
-            .filter(|_| matches!(mode, phonetics::InputMode::Tl | phonetics::InputMode::Poj))
+            .filter(|_| {
+                matches!(
+                    mode,
+                    phonetics::InputMode::Tl | phonetics::InputMode::Poj | phonetics::InputMode::Sh
+                )
+            })
         {
             for cand in &mut candidates {
                 // Skip abbreviations (they keep their reading's separators) and
@@ -993,7 +1010,10 @@ pub(crate) fn assemble_candidates(
         // render, Syllable Separator (`--` → `·`), nasal case, and dedupe.
         let roman_leading_run = if matches!(
             mode,
-            phonetics::InputMode::Tl | phonetics::InputMode::Poj | phonetics::InputMode::Tps
+            phonetics::InputMode::Tl
+                | phonetics::InputMode::Poj
+                | phonetics::InputMode::Sh
+                | phonetics::InputMode::Tps
         ) && (at_buffer_start || raw_leading_run.len() >= 2)
         {
             raw_leading_run
@@ -1024,7 +1044,7 @@ pub(crate) fn assemble_candidates(
         // untouched; `hanji` was rendered at Step 3
         // (`apply_hanji_display`). No-op for TL / English /
         // (legacy-mapped) TPS.
-        if mode == phonetics::InputMode::Poj {
+        if renders_poj {
             for cand in &mut candidates {
                 cand.roman = recase_tl_as_poj_display(&cand.roman);
             }
@@ -1083,7 +1103,7 @@ pub(crate) fn assemble_candidates(
                 }
             }
         }
-        if mode == phonetics::InputMode::Poj
+        if renders_poj
             || syllable_joiner.is_some()
             || roman_separators_rendered
             || leading_khinsiann != phonetics::api::LeadingKhinsiann::None
